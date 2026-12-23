@@ -160,9 +160,11 @@ async function compareGroup(group,m,n,want,fast){
  }
  return best
 }
+// These have a list of their own for each dub language.
+const perLanguage=[4,12,57]
 async function episodeList(k,m,n,want=targetLanguage(m)){
  if(typeof $store==='undefined'){return loadEpisodes(k,m,want)}
- const key='klangspur:episodes:'+k+':'+(k===4?want:m.dub)
+ const key='klangspur:episodes:'+k+':'+(m.dub&&perLanguage.includes(k)||k===4?want:m.dub)
  const identity=JSON.stringify([m.id,m.idMal,m.episodeCount,m.status,m.romajiTitle,m.englishTitle,m.startDate.year,m.format])
  const entry=$store.get(key)
  if(entry&&entry.identity===identity&&entry.until>Date.now()){
@@ -192,9 +194,6 @@ async function loadEpisodes(k,m,want=targetLanguage(m)){
  const a=new sources[k]()
  const dub=m.dub
  const titles=[m.romajiTitle,m.englishTitle].filter(Boolean)
- // Observed catalogue aliases, scoped to one AniList entry and provider.
- if(k===57&&m.id===101_922&&m.episodeCount===26){titles.push('Demon Slayer')}
- if(k===57&&m.id===178_083){titles.push('Tokyo Revengers: War of the Three Titan Arc (Uncensored)')}
  // Main titles first. Synonyms often name the whole franchise.
  const known=[names([m.romajiTitle]),names([m.englishTitle]),names([...(m.synonyms||[]),...titles.map(t=>t.replace(/\s*\(\d{4}\)$/,''))])]
  let problem
@@ -255,7 +254,7 @@ async function resolveOne(k,m,n,want=targetLanguage(m)){
 }
 async function resolveServer(k,m,n,want,server){
  // A source that failed once in this call is not asked again for the next language.
- const key=k+server+(k===4?want:'')
+ const key=k+server+(perLanguage.includes(k)?want:'')
  m.served||=new Map()
  if(!m.served.has(key)){m.served.set(key,serverOf(k,m,n,want,server))}
  const {playable,headers}=await m.served.get(key)

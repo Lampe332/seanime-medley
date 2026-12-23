@@ -64,14 +64,14 @@ test('Folgenlisten werden je Serie und Modus wiederverwendet, fehlende Folgen ne
  const run=sandbox('auto',master)
  run(`var $store=new Map(),calls=0,media={id:1,startDate:{year:2026},dub:true,status:'RELEASING'}
  loadEpisodes=async()=>[{number:++calls}]`)
- await run('episodeList(57,media)')
- await run('episodeList(57,media,1)')
+ await run('episodeList(34,media)')
+ await run('episodeList(34,media,1)')
  assert.equal(run('calls'),1)
- await run('episodeList(57,media,2)')
- await run('episodeList(57,{...media,dub:false})')
- await run('episodeList(57,{...media,id:2})')
- run("$store.get('klangspur:episodes:57:true').until=0")
- await run('episodeList(57,{...media,id:2})')
+ await run('episodeList(34,media,2)')
+ await run('episodeList(34,{...media,dub:false})')
+ await run('episodeList(34,{...media,id:2})')
+ run("$store.get('klangspur:episodes:34:true').until=0")
+ await run('episodeList(34,{...media,id:2})')
  assert.equal(run('calls'),5)
 })
 test('Serverausfall und abweichende Tonspur lassen geprüfte Alternative zu',async()=>{
@@ -603,4 +603,15 @@ test('Laufende Serien fragen die ersten zwei Gruppen zugleich',async()=>{
  const seen=await run(`var seen=[],open=true;episodeList=async k=>{seen.push(k);if(k===34){for(let i=0;i<20;i++){await null}open=false}else{seen.push(open)}return k===57?[{number:1},{number:2}]:[{number:1}]}
  new Provider().listEpisodes(JSON.stringify([1,'Test','',-1,2026,true,1,true])).then(list=>[list.length,seen.slice(seen.indexOf(57),seen.indexOf(57)+2)].join())`)
  assert.equal(seen,'2,57,true')
+})
+test('KickAssAnime und AnimeSalt werden für jede Wunschsprache eigens gefragt',async()=>{
+ for(const k of [57,12]){
+  const run=sandbox('es',master)
+  const asked=await run(`var $store=new Map(),asked=[];sources[${k}]=class{async search({audio,dub}){asked.push(audio);return [{id:audio,title:'Test',subOrDub:dub?'dub':'sub'}]}async findEpisodes(id){return [{number:1,id}]}
+   async findEpisodeServer(ep){return {videoSources:[{type:'m3u8',url:'https://a.example/'+ep.id}]}}}
+  inspectSource=async src=>({url:src.url,height:1,bandwidth:0,languages:[]})
+  var m={id:1,romajiTitle:'Test',dub:true,status:'FINISHED',episodeCount:1,startDate:{year:2020}}
+  Promise.all(['es','en'].map(want=>resolveServer(${k},m,1,want,'x').then(x=>x.url.slice(-2)))).then(async found=>{await episodeList(${k},m,1,'es');return JSON.stringify([found,asked])})`)
+  assert.deepEqual(JSON.parse(asked),[['es','en'],['es','en']])
+ }
 })

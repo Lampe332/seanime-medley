@@ -219,6 +219,6 @@ npm test
 
 ## Status and license
 
-This page describes version 0.20.0. Medley has not been tested on a device with Seanime Mobile yet.
+This page describes version 0.20.1. Medley has not been tested on a device with Seanime Mobile yet.
 
 Medley is made by Lampe. There is no license for the project as a whole yet.

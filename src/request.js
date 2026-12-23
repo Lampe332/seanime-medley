@@ -11,7 +11,7 @@ const publicRequest = (address, options) => {
 
 // Search results, show pages and episode lists. The same ones are needed several times during one
 // call and again when an episode starts right after its list. Nothing here holds stream links.
-const cataloguePage=/^https:\/\/(?:aniworld\.to\/(?:api\/search\/|anime\/[^/?]+(?:\/staffel-\d+)?$)|raw\.githubusercontent\.com\/|www\.animetoast\.cc\/(?:\?s=[^&]*$|[a-z0-9-]+\/$)|kaa\.al\/api\/(?:fsearch$|show\/[^/]+\/(?:language$|episodes\?))|anizone\.to\/anime(?:\?|\/[^/?]+$)|anikage\.cc\/api\/media\/anime\/(?:browse\?|[^/]+\/episodes$)|animesalt\.cx\/(?:\?s=|series\/|movies\/)|latanime\.org\/(?:buscar\?q=|anime\/)|api\.ani\.zip\/)/
+const cataloguePage=/^https:\/\/(?:aniworld\.to\/(?:api\/search\/|anime\/[^/?]+(?:\/staffel-\d+)?$)|raw\.githubusercontent\.com\/|www\.animetoast\.cc\/(?:\?s=[^&]*$|[a-z0-9-]+\/$)|kaa\.al\/api\/(?:fsearch$|show\/[^/]+\/(?:language$|episodes\?))|anizone\.to\/anime(?:\?|\/[^/?]+$)|anikage\.cc\/api\/media\/anime\/(?:browse\?|[^/]+\/episodes$)|animesalt\.cx\/(?:\?s=|series\/|movies\/)|latanime\.org\/(?:buscar\?q=|anime\/)|plyr\.animex\.one\/e\/|pp\.animex\.one\/rest\/api\/(?:episodes|servers)\?|api\.ani\.zip\/)/
 const pages={call:-1,open:new Map()}
 // 48 fixed places keep the memory small. A page that lands on a taken place replaces the old one.
 function pageSlot(key){

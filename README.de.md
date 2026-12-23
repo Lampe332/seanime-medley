@@ -219,6 +219,6 @@ In `src/providers` liegt eine Datei je Quelle.
 
 ## Stand und Lizenz
 
-Diese Seite beschreibt Version 0.20.0. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
+Diese Seite beschreibt Version 0.20.1. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
 
 Medley ist von Lampe. Eine Lizenz für das ganze Projekt gibt es noch nicht.
