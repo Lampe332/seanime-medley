@@ -30,7 +30,7 @@ You need a working Seanime. Medley was tested with version 3.10.5.
    https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
    ```
 
-3. Confirm the installation.
+3. Click **Find**, then **Install**.
 
 Medley is now on the **Extensions** page, under **Online streaming**.
 
@@ -84,7 +84,7 @@ Either there is no dub of it, or none of the 45 sources has it. New episodes are
 
 ### How do I update Medley?
 
-On the **Extensions** page, click **Check for updates**. Your language settings stay as they are.
+On the **Extensions** page, click **Check for updates**, then **Update all**. Your language settings stay as they are.
 
 If you had put the file into the `extensions` folder by hand, install it once from the address above.
 

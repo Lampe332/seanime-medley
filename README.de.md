@@ -30,7 +30,7 @@ Du brauchst ein laufendes Seanime. Getestet ist Medley mit Version 3.10.5.
    https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
    ```
 
-3. Bestätige die Installation.
+3. Klicke auf **Find**, dann auf **Install**.
 
 Medley steht jetzt auf der Seite **Extensions** unter **Online streaming**.
 
@@ -84,7 +84,7 @@ Entweder gibt es keine Synchro davon, oder keine der 45 Quellen hat sie. Am häu
 
 ### Wie aktualisiere ich Medley?
 
-Klicke auf der Seite **Extensions** auf **Check for updates**. Deine Spracheinstellungen bleiben erhalten.
+Klicke auf der Seite **Extensions** auf **Check for updates**, dann auf **Update all**. Deine Spracheinstellungen bleiben erhalten.
 
 Hattest du die Datei von Hand in den Ordner `extensions` gelegt, installiere Medley einmal über die Adresse oben.
 
