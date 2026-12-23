@@ -1,0 +1,58 @@
+const ts=require('typescript'),fs=require('node:fs')
+const read=f=>fs.readFileSync(__dirname+'/'+f,'utf8')
+const live=JSON.parse(read('src/index.json'))
+let source=read('src/request.js')+'const sources={}\n'+read('src/hosts.js')
+for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131]){
+ let s=read('src/providers/'+live[i].file)
+ if(require('node:crypto').createHash('sha256').update(s).digest('hex')!==live[i].sha){throw Error('source')}
+ for(const [name,value] of Object.entries(live[i].defaults||{})){s=s.replaceAll('{{'+name+'}}',value)}
+ if(/\{\{\w+\}\}/.test(s)){throw Error('Unfilled setting in '+live[i].id)}
+ if(i===7){
+  // Direct HLS only. Never return the subtitled episode for a dub request.
+  const all=/return resolveServers\([^\n]+/
+  const fallback='listIndex = embeds["SUB"];'
+  if(!all.test(s)||s.split(fallback).length!==2){throw Error('AnimeAV1 server selection changed')}
+  s=s.replace(all,'return this.resolveServer(slug, number, type, "HLS");').replace(fallback,'throw new Error("no dub");')
+ }
+ // The external solver stays out, Medley needs no helper server.
+ if(i===36){
+  const solver='"http://127.0.0.1:8191/v1"'
+  if(!s.includes(solver)){throw Error('Anikoto solver setting changed')}
+  s=s.replaceAll(solver,'""')
+ }
+ if(i===21){
+  // One search per name: six other names are enough, as the site knows the main ones.
+  const all='...(query.media?.synonyms ?? [])'
+  if(s.split(all).length!==2){throw Error('AnimeUnity titles changed')}
+  s=s.replace(all,()=>'...(query.media?.synonyms ?? []).slice(0, 6)')
+ }
+ if(i===9){
+  // Never switch the requested dub/sub tab inside AnimeGG.
+  const start=s.indexOf('// Fall back to the other audio track')
+  const end=s.indexOf('const tabRegex',start)
+  if(start<0||end<start){throw Error('AnimeGG tab selection changed')}
+  s=s.slice(0,start)+s.slice(end)
+ }
+ if(i===4){
+  // Only the VF/VA catalogue and plain Vidmoly HLS are used.
+  const part=(from,to)=>s.slice(s.indexOf(from),s.indexOf(to))
+  s=part('var WEBSITE','function emptyServer')+
+    part('var M3U8_RE','var ALPHABET')+part('var CACHE_TTL_MS','  getSettings()')+
+    part('  async search(opts)','  async findEpisodeServer')+
+    part('  fetchPage(url)','  async getServers')+
+    s.slice(s.indexOf('  loadLang(base, lang)'))
+  s=s.replace('var Provider = class','var Catalogue = class')+'\n'+read('src/sama.js')
+ }
+ if(live[i].language==='typescript'){s=ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2020,removeComments:false,module:ts.ModuleKind.None}}).outputText}
+ source+='\n// '+live[i].id+' '+live[i].version+' '+live[i].uri+'\n'
+ if(fs.existsSync(__dirname+'/src/providers/LICENSE-'+i+'.txt')){source+='/*'+read('src/providers/LICENSE-'+i+'.txt')+'*/\n'}
+ source+='sources['+i+']=((fetch)=>{\n'+s+'\nreturn Provider;})('+(i===20?'(u,o)=>publicRequest(u,{...o,timeout:5})':'publicRequest')+');\n'
+}
+source+=read('src/library.js')+read('src/provider.js')
+new Function(source)
+// The id and the file name stay klangspur: settings and updates hang on them.
+const manifest=JSON.parse(read('manifest.json'))
+// SeaImage checks the URL suffix. The fragment stays outside the encoded PNG.
+manifest.icon='data:image/png;base64,'+fs.readFileSync(__dirname+'/assets/medley-160.png').toString('base64')+'#medley.png'
+manifest.payload=source
+fs.writeFileSync(__dirname+'/klangspur.json',JSON.stringify(manifest,null,2)+'\n')

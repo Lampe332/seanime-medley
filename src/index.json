@@ -1,0 +1,430 @@
+{
+ "4": {
+  "id": "anime-sama-anime",
+  "version": "1.1.3",
+  "language": "javascript",
+  "sha": "0806e87be4e33149c84a648a36c4f9f8696925485f3bb3cf1ce17effdf13a755",
+  "inline": true,
+  "prefs": [],
+  "uri": "",
+  "file": "anime-sama.js",
+  "author": "Rafou376",
+  "manifestURI": "https://raw.githubusercontent.com/rafou376/seanime-pl/main/src/onlinestream/anime-sama-anime/manifest.json"
+ },
+ "7": {
+  "id": "animeav1",
+  "version": "1.3.0",
+  "language": "typescript",
+  "sha": "969cec9ff8f244fbb47ddebc5248f7129a7f39f8c8073f535f51919adb765d3b",
+  "file": "animeav1.ts",
+  "author": "jabifx & yerasuu",
+  "uri": "https://raw.githubusercontent.com/pal-droid/seanime-providers/main/src/anime/AnimeAV1/main.ts",
+  "manifestURI": "https://raw.githubusercontent.com/pal-droid/seanime-providers/main/src/anime/AnimeAV1/manifest.json"
+ },
+ "9": {
+  "id": "animegg",
+  "version": "1.1.1",
+  "language": "javascript",
+  "sha": "365959d6bfa0b4b0b409ef517cb940c410d59c67fa2e016cfd4d2c5772db4adc",
+  "file": "animegg.js",
+  "author": "Pal",
+  "uri": "https://raw.githubusercontent.com/Pal-droid/Seanime-Providers/main/src/anime/animegg/provider.js",
+  "manifestURI": "https://raw.githubusercontent.com/Pal-droid/Seanime-Providers/main/src/anime/animegg/manifest.json"
+ },
+ "12": {
+  "id": "animesalt",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "8289764ac8e6641605dae483550f2e043d870afa5f0de62fdaa135849f164467",
+  "file": "animesalt.js",
+  "author": "Lampe",
+  "uri": "https://animesalt.cx/"
+ },
+ "13": {
+  "id": "animesaturn",
+  "version": "1.0.3",
+  "language": "typescript",
+  "sha": "5cef465865e9528f6df21a04b69aff099058b48e1b4072b4d26ee6e9dedf403a",
+  "file": "animesaturn.ts",
+  "author": "kRYstall9",
+  "uri": "https://raw.githubusercontent.com/kRYstall9/Seanime-streaming-providers/refs/heads/main/src/AnimeSaturn/provider.ts",
+  "manifestURI": "https://raw.githubusercontent.com/kRYstall9/Seanime-streaming-providers/refs/heads/main/src/AnimeSaturn/manifest.json"
+ },
+ "20": {
+  "id": "animeunion",
+  "version": "1.0.2",
+  "language": "javascript",
+  "sha": "097a3f11fcc9c31d18aa74eacd0523a3553023594838451b61f7b354ae63db12",
+  "inline": false,
+  "prefs": [],
+  "uri": "https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/refs/heads/main/src/anime/animeunion/provider.js",
+  "file": "animeunion.js",
+  "author": "Pal",
+  "manifestURI": "https://raw.githubusercontent.com/Seanime-contributions/Seanime-Providers/refs/heads/main/src/anime/animeunion/manifest.json"
+ },
+ "21": {
+  "id": "AnimeUnity",
+  "version": "2.1.3",
+  "language": "typescript",
+  "sha": "bc506d36ec0451ffc9a7a01b84d31cfee9fd098a9597c60babdd534f335ae4e7",
+  "file": "animeunity.ts",
+  "author": "kRYstall9",
+  "uri": "https://raw.githubusercontent.com/kRYstall9/Seanime-streaming-providers/refs/heads/main/src/AnimeUnity/provider.ts",
+  "manifestURI": "https://raw.githubusercontent.com/kRYstall9/Seanime-streaming-providers/refs/heads/main/src/AnimeUnity/animeunity.json",
+  "defaults": {
+   "baseUrl": "https://animeunity.cx",
+   "referrer": "https://vixcloud.co/",
+   "origin": "https://vixcloud.co"
+  }
+ },
+ "24": {
+  "id": "animex",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "6037892d2fd8c5f7918a498b6c7461bf64078d4c763ffecf051659069cd94335",
+  "file": "animex.js",
+  "author": "Lampe",
+  "uri": "https://animex.one/"
+ },
+ "32": {
+  "id": "anitoast",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "35e4b6f0592e2442b48200d029b2979bb487c160473b207fef7711666189686a",
+  "file": "anitoast.js",
+  "author": "Lampe",
+  "uri": "https://www.animetoast.cc/"
+ },
+ "33": {
+  "id": "anitube",
+  "version": "1.1.1",
+  "language": "typescript",
+  "sha": "bc436434cf7029318caa5ab0c888670f680078ffdd20c23d8b9df51a11a03a14",
+  "file": "anitube.ts",
+  "author": "Pal",
+  "uri": "https://raw.githubusercontent.com/Pal-droid/Seanime-Providers/main/src/anime/anitube/provider.ts",
+  "manifestURI": "https://raw.githubusercontent.com/Pal-droid/Seanime-Providers/main/src/anime/anitube/manifest.json"
+ },
+ "34": {
+  "id": "aniworld",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "7973f777104e5820bfce4c608507af566f25ce32a461a885e0830b6d5b1aeafe",
+  "file": "aniworld.js",
+  "author": "Lampe",
+  "uri": "https://aniworld.to/"
+ },
+ "36": {
+  "id": "aq-anikoto",
+  "version": "1.4.16",
+  "language": "typescript",
+  "sha": "d0459c23927b9cb1f836557b45aa5a64dc37ff1888b23183ca7be4a097192938",
+  "file": "anikoto.ts",
+  "author": "aquaryuo",
+  "uri": "https://github.com/aquaryuo/seanime/tree/79db8c5/extensions/anikoto",
+  "manifestURI": "https://raw.githubusercontent.com/aquaryuo/seanime/main/extensions/anikoto/manifest.json",
+  "defaults": {
+   "baseUrl": "https://anikototv.to",
+   "loadSubtitles": "enabled",
+   "useCustomSolver": "off",
+   "solverUrl": ""
+  }
+ },
+ "57": {
+  "id": "kickassanime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "a9fad9f610c6f925dbbcbfbbab33f8d71dbbcedab481014ccc5ca04aff092dff",
+  "file": "kickassanime.js",
+  "author": "Lampe",
+  "uri": "https://kaa.al/"
+ },
+ "58": {
+  "id": "latanime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "ef3e3b2ce9f4429ac400ebe17251a7f633c90960f8d76fdb4c54f43e43a288b0",
+  "file": "latanime.js",
+  "author": "Lampe",
+  "uri": "https://latanime.org/"
+ },
+ "101": {
+  "id": "anilibria",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "0403e47263e7b1d206462ac909e5e104e398a21e7c5283675d2e0563283bf143",
+  "file": "anilibria.js",
+  "author": "Lampe",
+  "uri": "https://anilibria.top/api/docs/v1"
+ },
+ "102": {
+  "id": "samehadaku",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "11878735b7411acf0b59f9c8eb4a72cc0d295c255f2fe04c1983a978f0ad7e2d",
+  "file": "samehadaku.js",
+  "author": "Lampe",
+  "uri": "https://v1.samehadaku.si"
+ },
+ "103": {
+  "id": "animevost",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "eb2c0ac6494974b7c774a715cc4357aff4ac683660c2d2090cf35baa25fa5c9c",
+  "file": "animevost.js",
+  "author": "Lampe",
+  "uri": "https://api.animevost.org/v1/"
+ },
+ "104": {
+  "id": "docchi",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "977bda08b2865f92fac15b7fc02b775095c2ce550961f9df5022cd6258a8a2b3",
+  "file": "docchi.js",
+  "author": "Lampe",
+  "uri": "https://api.docchi.pl/v1/"
+ },
+ "105": {
+  "id": "shahiid",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "e92c49a630f97331e03c37e447473b86d36dfcf86a6a4d51cb2d0c5a9c272316",
+  "file": "shahiid.js",
+  "author": "Lampe",
+  "uri": "https://shahiid-anime.net/"
+ },
+ "106": {
+  "id": "puffytr",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "367a0323ad5b140b01e259ef61837833da77b58c1238ff6863a8e046b065279d",
+  "file": "puffytr.js",
+  "author": "Lampe",
+  "uri": "https://puffytr.com/"
+ },
+ "107": {
+  "id": "phimapi",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "d12253501c194fa1a949fe74db45a4faf532700d326e0996723af1ae2e4a712a",
+  "file": "phimapi.js",
+  "author": "Lampe",
+  "uri": "https://phimapi.com/"
+ },
+ "108": {
+  "id": "animebalkan",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "bed0978283ff5ccaaff6e6cf4fe210b1fa56d015f2f290065e95acc963a99753",
+  "file": "animebalkan.js",
+  "author": "Lampe",
+  "uri": "https://animebalkan.org/api/"
+ },
+ "109": {
+  "id": "voiranime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "ab65f29c9fa15666f41ccd078849b7ff8446550c9f4750d80c0b7513bc468cf0",
+  "file": "voiranime.js",
+  "author": "Lampe",
+  "uri": "https://voiranime.cx/"
+ },
+ "110": {
+  "id": "animeworld",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "9a01493250fa58ab9b13ff8cf01f42aedd1465987b4b78aa388c43a3dd30fa2e",
+  "file": "animeworld.js",
+  "author": "Lampe",
+  "uri": "https://www.animeworld.ac/"
+ },
+ "111": {
+  "id": "tioanime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "ddf876595e1fc415f540632d64747b9e922c8f1e1e8f66e4b86ac1adbe7ba657",
+  "file": "tioanime.js",
+  "author": "Lampe",
+  "uri": "https://tioanime.com/"
+ },
+ "112": {
+  "id": "watchanimeworld",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "85574b86f057e211bfe3ebb8ca2168f55320725ca60434f0a10932ae816b10bf",
+  "file": "watchanimeworld.js",
+  "author": "Lampe",
+  "uri": "https://watchanimeworld.ro/"
+ },
+ "113": {
+  "id": "filmpalast",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "c008d85effe4eb37fef0a70617f5a701e75222a61b2c42aa72974c118761ad68",
+  "file": "filmpalast.js",
+  "author": "Lampe",
+  "uri": "https://filmpalast.to/"
+ },
+ "114": {
+  "id": "anizone",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "cb885f14f3fb5fb0733c10e361467dff35137498123d15596defa35c49ade71c",
+  "file": "anizone.js",
+  "author": "Lampe",
+  "uri": "https://anizone.to/"
+ },
+ "115": {
+  "id": "zhongwen",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "1934356703b90c2a862fbf9f9192197033fb46ef253f869ad4c4ccdd27ab28a0",
+  "file": "zhongwen.js",
+  "author": "Lampe",
+  "uri": "https://github.com/bangumi-data/bangumi-data"
+ },
+ "116": {
+  "id": "animeil",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "24dd0e9243bfa8bb7f5ed185cf649d1dedee72fce622fe64ebf6998db33b17bf",
+  "file": "animeil.js",
+  "author": "Lampe",
+  "uri": "https://addon.animeil.qzz.io/"
+ },
+ "117": {
+  "id": "oploverz",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "14d9d379e648fa356fcf9613f2c92317e79cfa4c24f996b6b15f75ca16613020",
+  "file": "oploverz.js",
+  "author": "Lampe",
+  "uri": "https://oploverz.xin/"
+ },
+ "118": {
+  "id": "animesonline",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "d10ff222d6c699c49639e2219e20836fc63273a5c347bb414918ee91c08643e5",
+  "file": "animesonline.js",
+  "author": "Lampe",
+  "uri": "https://animesonline.cloud/"
+ },
+ "119": {
+  "id": "animejl",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "73c4fb5a2fd6c314b0f4d439452b3f971469444515b1a4c0492b8f77c7523ae5",
+  "file": "animejl.js",
+  "author": "Lampe",
+  "uri": "https://www.anime-jl.net/"
+ },
+ "120": {
+  "id": "animezone",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "ad0c160dcd71453ae10eec3b80ff71427eb1bf200fb290fbde7813c8a48bf468",
+  "file": "animezone.js",
+  "author": "Lampe",
+  "uri": "https://animezone.pl/"
+ },
+ "121": {
+  "id": "ristoanime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "38d482c60a761c45a0cd0b7aec5fa9463d5e5aab7cbbc51652ae0f711cc411a7",
+  "file": "ristoanime.js",
+  "author": "Lampe",
+  "uri": "https://ristoanime.cc/"
+ },
+ "122": {
+  "id": "anime108z",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "a74e74f9927d89eef4642eebe8799792ac1762608d4452adfe966ff15abf12f9",
+  "file": "anime108z.js",
+  "author": "Lampe",
+  "uri": "https://www.anime108z.com/"
+ },
+ "123": {
+  "id": "anikage",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "83d0061f3a473b760de6feb40aea5e0d164ab52fd1a877f4d1321ec798dbcb0a",
+  "file": "anikage.js",
+  "author": "Lampe",
+  "uri": "https://anikage.cc/"
+ },
+ "124": {
+  "id": "uafix",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "71d66aeeb46f107c90bffec80443555e27feb69a38c0ff2ea956a9f0cfef8604",
+  "file": "uafix.js",
+  "author": "Lampe",
+  "uri": "https://uafix.net/"
+ },
+ "125": {
+  "id": "animejoy",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "78c9fbc42bd3580d2f9e183b13b4591bc237a751f02e0cfbc1ad3503bd2f6fff",
+  "file": "animejoy.js",
+  "author": "Lampe",
+  "uri": "https://animejoy.ru/"
+ },
+ "126": {
+  "id": "animeindo",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "4aae9703f13df3e0b6883c03d969f1bfb42c5d9526ffa74af024ede74a903391",
+  "file": "animeindo.js",
+  "author": "Lampe",
+  "uri": "https://anime-indo.lol/"
+ },
+ "127": {
+  "id": "jkanime",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "07ad6233c49e2684a244d67be29bd752f8a421befaedcfbbced6208f65197aa9",
+  "file": "jkanime.js",
+  "author": "Lampe",
+  "uri": "https://jkanime.net/"
+ },
+ "128": {
+  "id": "meusanimes",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "1b93b431f719c245f6ce001df097a603d0e84fbf34b70b90f29b5a287792e615",
+  "file": "meusanimes.js",
+  "author": "Lampe",
+  "uri": "https://meusanimes.blog/"
+ },
+ "129": {
+  "id": "voiranimerip",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "ec713fc5489bef92a24d546c4ad189ce82e1ba036a51392fab47d536dbb0b5b4",
+  "file": "voiranimerip.js",
+  "author": "Lampe",
+  "uri": "https://voiranime.rip/"
+ },
+ "130": {
+  "id": "xcine",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "8f3a23450b09d55a0a56ea8da853eead857ebdbea6047b2115747cbd748d78f2",
+  "file": "xcine.js",
+  "author": "Lampe",
+  "uri": "https://xcine.ru/"
+ },
+ "131": {
+  "id": "stardima",
+  "version": "1.0.0",
+  "language": "javascript",
+  "sha": "72a9cd7eb1cb6059420374a048848014e60a4cc906a26ee1c711dc352e4eaf58",
+  "file": "stardima.js",
+  "author": "Lampe",
+  "uri": "https://www.stardima.com/"
+ }
+}

@@ -1,0 +1,556 @@
+{
+  "id": "klangspur",
+  "name": "Medley",
+  "type": "onlinestream-provider",
+  "language": "javascript",
+  "lang": "multi",
+  "version": "0.20.0",
+  "author": "Lampe",
+  "description": "Anime series and movies from 45 sources in one entry. Starts in the language you choose and falls back to your next choice.",
+  "userConfig": {
+    "version": 1,
+    "requiresConfig": false,
+    "fields": [
+      {
+        "type": "select",
+        "name": "audio",
+        "label": "Dub language, 1st choice",
+        "default": "de",
+        "options": [
+          {
+            "value": "de",
+            "label": "German"
+          },
+          {
+            "value": "en",
+            "label": "English"
+          },
+          {
+            "value": "ja",
+            "label": "Japanese"
+          },
+          {
+            "value": "it",
+            "label": "Italian"
+          },
+          {
+            "value": "fr",
+            "label": "French"
+          },
+          {
+            "value": "pt",
+            "label": "Portuguese"
+          },
+          {
+            "value": "es",
+            "label": "Spanish"
+          },
+          {
+            "value": "hi",
+            "label": "Hindi"
+          },
+          {
+            "value": "ta",
+            "label": "Tamil"
+          },
+          {
+            "value": "te",
+            "label": "Telugu"
+          },
+          {
+            "value": "kn",
+            "label": "Kannada"
+          },
+          {
+            "value": "ml",
+            "label": "Malayalam"
+          },
+          {
+            "value": "ar",
+            "label": "Arabic"
+          },
+          {
+            "value": "id",
+            "label": "Indonesian"
+          },
+          {
+            "value": "ko",
+            "label": "Korean"
+          },
+          {
+            "value": "pl",
+            "label": "Polish"
+          },
+          {
+            "value": "th",
+            "label": "Thai"
+          },
+          {
+            "value": "tl",
+            "label": "Filipino/Tagalog"
+          },
+          {
+            "value": "ru",
+            "label": "Russian"
+          },
+          {
+            "value": "vi",
+            "label": "Vietnamese"
+          },
+          {
+            "value": "zh",
+            "label": "Chinese (Mandarin)"
+          },
+          {
+            "value": "uk",
+            "label": "Ukrainian"
+          },
+          {
+            "value": "auto",
+            "label": "Automatic (most languages)"
+          },
+          {
+            "value": "fast",
+            "label": "Fast (first source with several languages)"
+          }
+        ]
+      },
+      {
+        "type": "select",
+        "name": "audio2",
+        "label": "Dub language, 2nd choice",
+        "default": "en",
+        "options": [
+          {
+            "value": "de",
+            "label": "German"
+          },
+          {
+            "value": "en",
+            "label": "English"
+          },
+          {
+            "value": "ja",
+            "label": "Japanese"
+          },
+          {
+            "value": "it",
+            "label": "Italian"
+          },
+          {
+            "value": "fr",
+            "label": "French"
+          },
+          {
+            "value": "pt",
+            "label": "Portuguese"
+          },
+          {
+            "value": "es",
+            "label": "Spanish"
+          },
+          {
+            "value": "hi",
+            "label": "Hindi"
+          },
+          {
+            "value": "ta",
+            "label": "Tamil"
+          },
+          {
+            "value": "te",
+            "label": "Telugu"
+          },
+          {
+            "value": "kn",
+            "label": "Kannada"
+          },
+          {
+            "value": "ml",
+            "label": "Malayalam"
+          },
+          {
+            "value": "ar",
+            "label": "Arabic"
+          },
+          {
+            "value": "id",
+            "label": "Indonesian"
+          },
+          {
+            "value": "ko",
+            "label": "Korean"
+          },
+          {
+            "value": "pl",
+            "label": "Polish"
+          },
+          {
+            "value": "th",
+            "label": "Thai"
+          },
+          {
+            "value": "tl",
+            "label": "Filipino/Tagalog"
+          },
+          {
+            "value": "ru",
+            "label": "Russian"
+          },
+          {
+            "value": "vi",
+            "label": "Vietnamese"
+          },
+          {
+            "value": "zh",
+            "label": "Chinese (Mandarin)"
+          },
+          {
+            "value": "uk",
+            "label": "Ukrainian"
+          },
+          {
+            "value": "auto",
+            "label": "Automatic (most languages)"
+          },
+          {
+            "value": "none",
+            "label": "None"
+          }
+        ]
+      },
+      {
+        "type": "select",
+        "name": "audio3",
+        "label": "Dub language, 3rd choice",
+        "default": "ja",
+        "options": [
+          {
+            "value": "de",
+            "label": "German"
+          },
+          {
+            "value": "en",
+            "label": "English"
+          },
+          {
+            "value": "ja",
+            "label": "Japanese"
+          },
+          {
+            "value": "it",
+            "label": "Italian"
+          },
+          {
+            "value": "fr",
+            "label": "French"
+          },
+          {
+            "value": "pt",
+            "label": "Portuguese"
+          },
+          {
+            "value": "es",
+            "label": "Spanish"
+          },
+          {
+            "value": "hi",
+            "label": "Hindi"
+          },
+          {
+            "value": "ta",
+            "label": "Tamil"
+          },
+          {
+            "value": "te",
+            "label": "Telugu"
+          },
+          {
+            "value": "kn",
+            "label": "Kannada"
+          },
+          {
+            "value": "ml",
+            "label": "Malayalam"
+          },
+          {
+            "value": "ar",
+            "label": "Arabic"
+          },
+          {
+            "value": "id",
+            "label": "Indonesian"
+          },
+          {
+            "value": "ko",
+            "label": "Korean"
+          },
+          {
+            "value": "pl",
+            "label": "Polish"
+          },
+          {
+            "value": "th",
+            "label": "Thai"
+          },
+          {
+            "value": "tl",
+            "label": "Filipino/Tagalog"
+          },
+          {
+            "value": "ru",
+            "label": "Russian"
+          },
+          {
+            "value": "vi",
+            "label": "Vietnamese"
+          },
+          {
+            "value": "zh",
+            "label": "Chinese (Mandarin)"
+          },
+          {
+            "value": "uk",
+            "label": "Ukrainian"
+          },
+          {
+            "value": "auto",
+            "label": "Automatic (most languages)"
+          },
+          {
+            "value": "none",
+            "label": "None"
+          }
+        ]
+      },
+      {
+        "type": "select",
+        "name": "subs",
+        "label": "Subtitle language (sub mode)",
+        "default": "de",
+        "options": [
+          {
+            "value": "sq",
+            "label": "Albanian"
+          },
+          {
+            "value": "ar",
+            "label": "Arabic"
+          },
+          {
+            "value": "eu",
+            "label": "Basque"
+          },
+          {
+            "value": "bn",
+            "label": "Bengali"
+          },
+          {
+            "value": "bs",
+            "label": "Bosnian"
+          },
+          {
+            "value": "bg",
+            "label": "Bulgarian"
+          },
+          {
+            "value": "ca",
+            "label": "Catalan"
+          },
+          {
+            "value": "zh",
+            "label": "Chinese"
+          },
+          {
+            "value": "hr",
+            "label": "Croatian"
+          },
+          {
+            "value": "cs",
+            "label": "Czech"
+          },
+          {
+            "value": "da",
+            "label": "Danish"
+          },
+          {
+            "value": "nl",
+            "label": "Dutch"
+          },
+          {
+            "value": "en",
+            "label": "English"
+          },
+          {
+            "value": "et",
+            "label": "Estonian"
+          },
+          {
+            "value": "tl",
+            "label": "Filipino/Tagalog"
+          },
+          {
+            "value": "fi",
+            "label": "Finnish"
+          },
+          {
+            "value": "fr",
+            "label": "French"
+          },
+          {
+            "value": "gl",
+            "label": "Galician"
+          },
+          {
+            "value": "ka",
+            "label": "Georgian"
+          },
+          {
+            "value": "de",
+            "label": "German"
+          },
+          {
+            "value": "el",
+            "label": "Greek"
+          },
+          {
+            "value": "he",
+            "label": "Hebrew"
+          },
+          {
+            "value": "hi",
+            "label": "Hindi"
+          },
+          {
+            "value": "hu",
+            "label": "Hungarian"
+          },
+          {
+            "value": "is",
+            "label": "Icelandic"
+          },
+          {
+            "value": "id",
+            "label": "Indonesian"
+          },
+          {
+            "value": "it",
+            "label": "Italian"
+          },
+          {
+            "value": "ja",
+            "label": "Japanese"
+          },
+          {
+            "value": "ko",
+            "label": "Korean"
+          },
+          {
+            "value": "lv",
+            "label": "Latvian"
+          },
+          {
+            "value": "lt",
+            "label": "Lithuanian"
+          },
+          {
+            "value": "mk",
+            "label": "Macedonian"
+          },
+          {
+            "value": "ms",
+            "label": "Malay"
+          },
+          {
+            "value": "ml",
+            "label": "Malayalam"
+          },
+          {
+            "value": "mn",
+            "label": "Mongolian"
+          },
+          {
+            "value": "nb",
+            "label": "Norwegian"
+          },
+          {
+            "value": "fa",
+            "label": "Persian"
+          },
+          {
+            "value": "pl",
+            "label": "Polish"
+          },
+          {
+            "value": "pt",
+            "label": "Portuguese"
+          },
+          {
+            "value": "ro",
+            "label": "Romanian"
+          },
+          {
+            "value": "ru",
+            "label": "Russian"
+          },
+          {
+            "value": "sr",
+            "label": "Serbian"
+          },
+          {
+            "value": "si",
+            "label": "Sinhala"
+          },
+          {
+            "value": "sk",
+            "label": "Slovak"
+          },
+          {
+            "value": "sl",
+            "label": "Slovenian"
+          },
+          {
+            "value": "es",
+            "label": "Spanish"
+          },
+          {
+            "value": "sv",
+            "label": "Swedish"
+          },
+          {
+            "value": "ta",
+            "label": "Tamil"
+          },
+          {
+            "value": "te",
+            "label": "Telugu"
+          },
+          {
+            "value": "th",
+            "label": "Thai"
+          },
+          {
+            "value": "tr",
+            "label": "Turkish"
+          },
+          {
+            "value": "uk",
+            "label": "Ukrainian"
+          },
+          {
+            "value": "ur",
+            "label": "Urdu"
+          },
+          {
+            "value": "vi",
+            "label": "Vietnamese"
+          }
+        ]
+      }
+    ]
+  },
+  "notes": "Languages\t\tMedley looks for your 1st choice, then the 2nd, then the 3rd.\nDub\t\tTurn on Dub in the player to use these choices.\nAudio\t\tIf a stream has several audio tracks, switch in the headphones menu. The player starts those streams in Japanese.\nSubtitles\t\tYour subtitle language starts on its own. The other languages are in the subtitle menu.\nMovies\t\tMovies, OVAs and specials are included.\nLabels\t\tLanguage labels come from the playlists or from the sources. They can be wrong.",
+  "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json",
+  "website": "https://github.com/Lampe332/seanime-medley",
+  "readme": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/README.md"
+}
