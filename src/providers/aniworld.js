@@ -4,11 +4,25 @@
 const site='https://aniworld.to'
 
 const plain=text=>(text||'').replace(/&#0?39;|&#x27;|[’‘`´]/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/×/g,'x').trim()
-const words=text=>plain(text).replace(/\[[^\]]*\]/g,' ').normalize('NFD').replace(/[\u0300-\u036f']/g,'').toLowerCase().split(/[^a-z0-9ß]+/).filter(Boolean)
-const key=text=>words(text).join('').replace(/^the(?=.)/,'')
+const split=text=>plain(text).replace(/\[[^\]]*\]/g,' ').normalize('NFD').replace(/[\u0300-\u036f']/g,'').toLowerCase().split(/[^a-z0-9ß]+/).filter(Boolean)
+// Long shows compare the same titles over and over and Seanime runs scripts slowly: One Piece took
+// seconds. So each title is taken apart only once.
+const taken=new Map()
+function parts(text){
+ let entry=taken.get(text)
+ if(!entry){
+  const list=split(text)
+  entry={list,set:new Set(list),key:list.join('').replace(/^the(?=.)/,'')}
+  if(taken.size>=6000){taken.clear()}
+  taken.set(text,entry)
+ }
+ return entry
+}
+const words=text=>parts(text).list
+const key=text=>parts(text).key
 // Share of common words, 0 to 1. Romanised names and translations vary a little.
 function alike(a,b){
- const x=new Set(words(a)),y=new Set(words(b))
+ const x=parts(a).set,y=parts(b).set
  if(!x.size||!y.size){return 0}
  return key(a)===key(b)?1:2*[...x].filter(word=>y.has(word)).length/(x.size+y.size)
 }
@@ -30,13 +44,28 @@ async function load(path){
  if(!res.ok){throw new Error('HTTP '+res.status+' aniworld.to')}
  return res
 }
+// The dub and the subtitles of a show need the same pages at the same time. Taking twenty of them
+// apart holds up all answers for a second, so the result is kept for a minute.
+const ready=new Map()
+async function once(name,load,read){
+ const kept=()=>{const entry=ready.get(name);return entry&&entry.until>Date.now()&&entry.value}
+ const raw=!kept()&&await load()
+ if(kept()){return kept()}
+ const value=raw&&read(raw)
+ if(value){
+  if(ready.size>=60){ready.clear()}
+  ready.set(name,{until:Date.now()+60_000,value})
+ }
+ return value
+}
+const titles={eng:/episode-title-eng"[^>]*title="([^"]*)"/,ger:/episode-title-ger"[^>]*title="([^"]*)"/}
 // One season page: the show's name, year and IMDb number, its seasons and episodes.
 function readShow(html){
  const rows=[]
  for(const part of html.split('<tr').slice(1)){
   const path=/\/anime\/[^/'"]+\/staffel-\d+\/episode-\d+/.exec(part)?.[0]
   if(!path){continue}
-  const title=kind=>plain(new RegExp('episode-title-'+kind+'"[^>]*title="([^"]*)"').exec(part)?.[1])
+  const title=kind=>plain(titles[kind].exec(part)?.[1])
   const chips=part.split('lang-chip lang-chip--').slice(1).filter(chip=>chip.includes('#icon-flag-german"'))
   const english=title('eng')
   rows.push({path,english,german:title('ger'),note:Number(/\[(?:JP )?Episode 0*(\d+)\]/i.exec(english)?.[1]||0),
@@ -49,14 +78,14 @@ function readShow(html){
 // Null unless every row has a note and they run upwards from 1. An episode in parts is left out,
 // no part is the whole episode.
 function countByNote(rows){
- const parts=new Map()
+ const halves=new Map()
  let last={note:0}
  for(const row of rows){
   if(!row.note||row.note<last.note||(!last.note&&row.note!==1)||(row.note===last.note&&halfName(row)!==halfName(last))){return null}
-  parts.set(row.note,(parts.get(row.note)||0)+1)
+  halves.set(row.note,(halves.get(row.note)||0)+1)
   last=row
  }
- return parts.size?new Map(rows.filter(row=>parts.get(row.note)===1).map(row=>[row.note,row])):null
+ return halves.size?new Map(rows.filter(row=>halves.get(row.note)===1).map(row=>[row.note,row])):null
 }
 const halfName=row=>key(row.english.replace(/\([^)]*\)/g,''))
 // Names such as "Episode 5" say nothing.
@@ -109,8 +138,10 @@ class Provider{
  }
  // What the entry's episodes are called and where TheTVDB has them.
  async numbers(id){
-  const res=await publicRequest('https://api.ani.zip/mappings?anilist_id='+id,{timeout:6})
-  const data=res.ok?await res.json():{}
+  const load=async()=>{const res=await publicRequest('https://api.ani.zip/mappings?anilist_id='+id,{timeout:6});return res.ok&&res.text()}
+  return await once('zip:'+id,load,text=>this.readNumbers(JSON.parse(text)))||this.readNumbers({})
+ }
+ readNumbers(data){
   const wanted=Object.entries(data.episodes||{}).filter(([n])=>Number(n)>0).map(([n,ep])=>({n:Number(n),season:ep.seasonNumber,episode:ep.episodeNumber,english:named(ep.title?.en),german:named(ep.title?.de)})).sort((a,b)=>a.n-b.n)
   return {titles:data.titles||{},imdb:data.mappings?.imdb_id,wanted}
  }
@@ -130,8 +161,8 @@ class Provider{
   return list
  }
  async show(slug,season){
-  const res=await load('/anime/'+slug+(season===1?'':'/staffel-'+season))
-  return res&&readShow(await res.text())
+  const path='/anime/'+slug+(season===1?'':'/staffel-'+season)
+  return once(path,async()=>(await load(path))?.text(),readShow)
  }
  async findSeries(entry,zip,wanted){
   const seasons=new Set(wanted.map(item=>item.season).filter(Boolean)),only=seasons.size<2?[...seasons][0]||1:1

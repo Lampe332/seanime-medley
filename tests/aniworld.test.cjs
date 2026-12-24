@@ -14,7 +14,7 @@ function setup(answers){
   asked.push(url)
   const body=answers[url.replace('https://aniworld.to','').replace('https://api.ani.zip/mappings?anilist_id=','zip:')]??(url.includes('/api/search/')?{shows:[]}:404)
   const status=typeof body==='number'?body:200
-  return {ok:status===200,status,headers:{'Retry-After':'90'},url,text:async()=>String(body),json:async()=>body}
+  return {ok:status===200,status,headers:{'Retry-After':'90'},url,text:async()=>typeof body==='object'?JSON.stringify(body):String(body),json:async()=>body}
  }
  const host=name=>async url=>{played.push(name+' '+url);if(answers[url.replace('https://aniworld.to','')]===429){throw new Error('HTTP 429 aniworld.to')}return {headers:{Referer:'https://x/'},videoSources:[{url:name}]}}
  const box=vm.createContext({publicRequest,browserAgent:'test',readVoe:host('voe'),readVidmoly:host('vidmoly'),$store:{set:(k,v)=>{stored[k]=v}},console})
@@ -111,4 +111,13 @@ test('a finished show with German for some episodes is listed in full, a new dub
  assert.deepEqual(Object.keys(await numbers(answers(now),media(6,'Show',3,now))),['1'])
  rows.forEach(entry=>{entry[4]='en-sub'})
  await assert.rejects(numbers(answers(2001),media(6,'Show',3,2001)),/no German dub/)
+})
+test('a long show takes every title and page apart only once, for dub and subtitles together',async()=>{
+ const episodes=Array.from({length:600},(_,i)=>[i<300?1:2,i%300+1,'Story number '+i+' of many','Geschichte '+i]),half=n=>page('long','Long',1999,'tt1',[1,2],episodes.filter(([season])=>season===n))
+ const {Provider}=setup({'zip:9':zip('tt1',episodes),'/api/search/suggest?term=Long':found('long','Long',1999),'/anime/long':half(1),'/anime/long/staffel-2':half(2)})
+ // normalize() runs once per title that is taken apart, exec() on a row once per title and page.
+ const count=Provider.constructor("let n=0;const own=String.prototype.normalize;String.prototype.normalize=function(...a){n++;return own.apply(this,a)};return ()=>n")()
+ const lists=await Promise.all([true,false].map(async dub=>{const p=new Provider(),[hit]=await p.search({dub,media:media(9,'Long',600,1999)});return p.findEpisodes(hit.id)}))
+ assert.deepEqual(lists.map(all=>all.length),[600,600])
+ assert.ok(count()<1300,String(count()))
 })

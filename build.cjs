@@ -13,6 +13,10 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
   const fallback='listIndex = embeds["SUB"];'
   if(!all.test(s)||s.split(fallback).length!==2){throw Error('AnimeAV1 server selection changed')}
   s=s.replace(all,'return this.resolveServer(slug, number, type, "HLS");').replace(fallback,'throw new Error("no dub");')
+  // Without a dub it lists the subtitled episodes, their sound is Japanese.
+  const swap=/console\.error\(`AnimeAV1: \$\{slug\} no tiene doblaje, se usa el sub`\);\s*return episodes\.map\([\s\S]*?\}\)\);/
+  if(!swap.test(s)){throw Error('AnimeAV1 dub check changed')}
+  s=s.replace(swap,'return [];')
  }
  // The external solver stays out, Medley needs no helper server.
  if(i===36){
@@ -56,3 +60,8 @@ const manifest=JSON.parse(read('manifest.json'))
 manifest.icon='data:image/png;base64,'+fs.readFileSync(__dirname+'/assets/medley-160.png').toString('base64')+'#medley.png'
 manifest.payload=source
 fs.writeFileSync(__dirname+'/klangspur.json',JSON.stringify(manifest,null,2)+'\n')
+const player=JSON.parse(read('player/manifest.json'))
+player.icon=manifest.icon
+player.payload=read('player/medley-player.js')
+new Function(player.payload)
+fs.writeFileSync(__dirname+'/medley-player.json',JSON.stringify(player,null,2)+'\n')

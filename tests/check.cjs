@@ -6,9 +6,10 @@ vm.runInContext(m.payload,ctx,{timeout:2000})
 test('Name, eingebettetes Icon und eigenständige Laufzeit',()=>{
  assert.equal(m.id,'klangspur')
  assert.match(m.icon,/^data:image\/png;base64,[A-Za-z0-9+/]+=*#medley\.png$/)
- assert.ok(m.notes.includes('headphones menu'))
+ assert.ok(m.notes.includes('Medley Player'))
  assert.deepEqual(Buffer.from(new URL(m.icon).pathname.split(',')[1],'base64'),fs.readFileSync(__dirname+'/../assets/medley-160.png'))
- assert.doesNotMatch(m.payload,/localhost|127\.0\.0\.1|45262|tools\.preview/)
+ // The only local address is Seanime itself, see playerProxy().
+ assert.doesNotMatch(m.payload.replace("const seanimeHere='http://127.0.0.1:43211'",''),/localhost|127\.0\.0\.1|45262|tools\.preview/)
  assert.equal(Object.keys(require('../src/index.json')).length,45)
  assert.equal(provider().getSettings().episodeServers[0],'Auto')
 })
@@ -249,7 +250,7 @@ test('Full HD in der Wunschsprache wartet nicht auf hängende Quellen',async()=>
 })
 test('Hängende Quellen pausieren nur für die Serie, erst ab der zweiten für alle',async()=>{
  const run=sandbox('de',master)
- const seen=await run(`var $store=new Map(),now=1e12,asked=[],hang=true;Date.now=()=>now
+ const seen=await run(`var $store=new Map(),now=1e12,asked=[],hang=true;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),keep(){}});mobileMenu=()=>[];subtitled=async()=>null
  episodeList=async()=>[{number:1}];resolveServer=async k=>{asked.push(k);if(k===34&&hang){now+=20_000;throw Error('timeout')}if(k!==34&&k!==57)throw Error('offline');return {k,languages:['de'],height:720,headers:{},videoSources:[k]}}
  const play=async id=>{asked=[];const r=await new Provider().findEpisodeServer({number:1,id:JSON.stringify([JSON.stringify([id,'Test','',1,2026,true,1,false]),1])},'Auto');return [r.videoSources[0],asked.includes(34)]}
  ;(async()=>{const out=[await play(1),await play(1)];hang=false;out.push(await play(2));hang=true;out.push(await play(3));hang=false;out.push(await play(4));return JSON.stringify(out)})()`)
@@ -258,7 +259,7 @@ test('Hängende Quellen pausieren nur für die Serie, erst ab der zweiten für a
 })
 test('Pausierte Quellen werden ohne Alternative wieder gefragt, langsame Treffer nie pausiert',async()=>{
  const run=sandbox('de',master)
- const seen=await run(`var $store=new Map(),now=1e12,fail=false;Date.now=()=>now
+ const seen=await run(`var $store=new Map(),now=1e12,fail=false;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),keep(){}});mobileMenu=()=>[];subtitled=async()=>null
  episodeList=async()=>[{number:1}];resolveServer=async k=>{if(k!==34)throw Error('offline');now+=20_000;if(fail)throw Error('timeout');return {k,languages:['de'],height:720,headers:{},videoSources:[k]}}
  const play=()=>new Provider().findEpisodeServer({number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2026,true,1,false]),1])},'Auto').then(r=>r.videoSources[0],()=>0)
  ;(async()=>{const out=[await play(),$store.size];fail=true;out.push(await play());fail=false;out.push(await play());return JSON.stringify(out)})()`)
@@ -300,6 +301,18 @@ test('Tote Verbindung endet nach dem Zeitlimit, der zweite Versuch zählt',async
  const total=sent.length
  run("void publicRequest('https://schnell.example/c')")
  assert.equal(sent.length,total)
+})
+test('Tote Quellen halten die Folgenliste nicht auf, eine längere Liste darf nachkommen',async()=>{
+ let now=1e12
+ const web=(url,options)=>options.signal?.aborted?Promise.reject(options.signal.reason):Promise.resolve({ok:true,status:200})
+ const box=vm.createContext({URL,console,$sleep:ms=>{now+=ms},fetch:web.bind(null),jetzt:()=>now})
+ vm.runInContext(m.payload+';Date.now=()=>jetzt()',box)
+ // One source answers after a second, one with more episodes two seconds later, the rest is dead.
+ const list=await vm.runInContext(`const nums=n=>Array.from({length:n},(_,i)=>({number:i+1,id:'x'})),after=(s,list)=>within(new Promise(()=>{}),s).catch(()=>list)
+ episodeList=k=>k===114?after(1,nums(20)):k===57?after(3,nums(24)):after(13,[]).then(()=>{throw Error('timeout')})
+ new Provider().findEpisodes(JSON.stringify([1,'Test','',40,2026,false,1,true]))`,box)
+ assert.equal(list.length,24)
+ assert.ok(now-1e12<13000,'dauerte '+(now-1e12))
 })
 test('Fehlende Serien werden gemerkt, Ausfälle nicht',async()=>{
  const run=sandbox('de',master)
@@ -622,7 +635,7 @@ async function menu(dub,setup='',then=''){
  const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:web.bind(null),$getUserPreference:name=>({audio:'de',audio2:'en',audio3:'ja',subs:'de'})[name]})
  vm.runInContext(m.payload,box)
  return vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null;
- var stream=(k,name,sub,languages=[],voice=name)=>({k,sub,languages,voice,height:1080,bandwidth:1,ownSubtitles:true,headers:{},tracks:[],videoSources:[{url:'https://a.example/'+k+name,subtitles:[]}]})
+ var stream=(k,name,sub,languages=[],voice=name)=>({k,sub,languages,order:languages,want:sub?'ja':name,voice,height:1080,bandwidth:1,ownSubtitles:true,headers:{},tracks:[],videoSources:[{url:'https://a.example/'+k+name,subtitles:[]}]})
  var has={34:['de'],36:['en'],7:['es'],101:['ru']}
  resolveOne=async(k,m,n,want)=>{
   if(!m.dub){if(k===57){return stream(k,'ja',true)}throw Error('fehlt')}
@@ -631,17 +644,17 @@ async function menu(dub,setup='',then=''){
   throw Error('fehlt')
  };${setup}
  (async()=>{const p=new Provider(),names=[],ep={number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2026,${dub},1,false]),1])}
-  for(const place of p.getSettings().episodeServers){try{names.push((await p.findEpisodeServer(ep,place)).server)}catch{names.push('-')}}
+  for(const place of p.getSettings().episodeServers){try{names.push((await p.findEpisodeServer(ep,place)).videoSources[0].quality)}catch{names.push('-')}}
   ${then}
   let other;try{other=p.findEpisodeServer({number:9,id:ep.id.replace('[1,','[2,')},'2').server}catch{other='-'}
   return [names.filter(x=>x!=='-').join(),names.indexOf('-')===names.filter(x=>x!=='-').length,other].join('|')
  })()`,box)
 }
 test('Der Player bekommt jede gefundene Sprache, im Dub-Modus zuerst die Wunschsprache',async()=>{
- assert.equal(await menu(true),'German,English,Japanese,Russian,Spanish,More languages (headphones menu)|true|-')
+ assert.equal(await menu(true),'German,English,Japanese,Korean,Russian,Spanish|true|-')
 })
 test('Synchros stehen auch im Sub-Modus im Menü, Japanisch startet',async()=>{
- assert.equal(await menu(false),'Japanese,German,English,Russian,Spanish,More languages (headphones menu)|true|-')
+ assert.equal(await menu(false),'Japanese,German,English,Korean,Russian,Spanish|true|-')
 })
 test('Fehlen alle Wunschsprachen, bleiben die anderen wählbar',async()=>{
  assert.equal(await menu(true,"has={7:['es']};var before=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57){throw Error('fehlt')}return before(k,m,n,want)}"),'Spanish|true|-')
@@ -665,7 +678,174 @@ test('Die nächste Folge fragt nur noch Quellen, die eine Sprache hatten',async(
   `const first=log().length;await p.findEpisodeServer({number:2,id:ep.id.replace(/1]$/,'2]')},'Auto');const again=log();return [first>again.length+10,again.includes('ru101'),again.includes('it21')].join()`)
  assert.equal(seen,'true,true,false')
 })
-test('Hat der japanische Stream mehrere Tonspuren, steht er auch als "More languages" im Menü',async()=>{
- const setup="var asked=0,plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(want==='auto'){asked++}return m.dub?plain(k,m,n,want):k===57?stream(k,'ja',true,['ja','en','it']):null};"
- assert.equal(await menu(true,setup,'return names.filter(x=>x!=="-").join()+asked'),'German,English,Japanese,Russian,Spanish,More languages (headphones menu)0')
+test('Sprachen, die nur in einem Stream mit mehreren Tonspuren stecken, stehen einzeln im Menü',async()=>{
+ const setup="var asked=0;has={36:['en']};resolveOne=async(k,m,n,want)=>{if(want==='auto'){asked++}if(!m.dub&&k===57){return stream(k,'ja',true,['ja','','it','fr','ko'])}if(m.dub&&k===36&&want==='en'){return stream(k,'en',false,['ja','en'])}throw Error('fehlt')};"
+ const seen=await menu(false,setup,'const all=[];for(const place of p.getSettings().episodeServers){try{const v=(await p.findEpisodeServer(ep,place)).videoSources[0];all.push(v.quality+(/#audio\\d+/.exec(v.url)||""))}catch{}}return all.join()')
+ assert.equal(seen,'Japanese#audio0,English#audio1,French#audio3,Italian#audio2,Korean#audio4')
+})
+test('Im Player stehen Sprache, Quelle und Auflösung, alle unter demselben Server',async()=>{
+ const seen=await menu(true,'','const a=await p.findEpisodeServer(ep,"Auto"),b=p.findEpisodeServer(ep,"2");return [a.server===b.server,a.videoSources[0].quality,a.videoSources[0].label,b.videoSources[0].quality].join()')
+ assert.equal(seen,'true,German,AniWorld · 1080p,English')
+})
+test('Das Player-Plugin ändert nur bei Medley etwas und stellt die gewählte Tonspur ein',async()=>{
+ const player=require('../medley-player.json'),written=[];let changed,menus=[]
+ assert.deepEqual(player.plugin,{version:'1',permissions:{scopes:['playback']}})
+ const dom={onReady:f=>{dom.ready=f},createElement:async()=>({setInnerHTML:x=>written.push(x)}),query:async at=>menus.slice(at.includes(' + ')?1:0,at.includes(' + ')?2:1),observe:(at,f)=>{changed=f}}
+ const show=async(...names)=>{menus=names.map(name=>({innerHTML:'<span>'+name+'</span>'}));changed([]);await new Promise(setImmediate)}
+ const heard={},set=[];let playbackId=''
+ const videoCore={addEventListener:(name,f)=>{heard[name]=f},setAudioTrack:n=>{set.push(n)}}
+ const box=vm.createContext({$ui:{register:f=>f({dom,videoCore})}})
+ vm.runInContext(player.payload+';init()',box)
+ await dom.ready()
+ const now=()=>(written.at(-1).includes('"Audio"')?'audio ':'')+(written.at(-1).includes('{display:none}\n')||/^\.UI-BasicField[^{]*\{display:none\}/.test(written.at(-1))?'hidden':'')
+ await show('AniToast','VOE');assert.equal(written.at(-1),'')
+ // The languages of an older Medley are only above the player.
+ await show('Medley','German');assert.equal(written.at(-1),'')
+ await show('Medley');assert.equal(now(),'hidden')
+ await show('Medley','Japanese only');assert.equal(now(),'hidden')
+ await show('Medley','Languages: in the player');assert.equal(now(),'audio hidden')
+ const count=written.length;await show('Medley','Languages: in the player');assert.equal(written.length,count)
+ await show('AniToast','VOE');assert.equal(written.at(-1),'')
+ // After a reload the page has nothing left and gets the style again.
+ await show('Medley','Languages: bottom right in the player');assert.equal(now(),'audio hidden')
+ await show('Medley','Languages: in the player');await dom.ready()
+ assert.equal(now(),'audio hidden');assert.equal(written.length,count+3)
+ // Seanime's own choice is corrected, but never without end.
+ playbackId='http://127.0.0.1/api/v1/proxy?url='+encodeURIComponent('https://a.example/x#audio2.m3u8')+'&headers=%7B%7D'
+ heard['video-loaded']({playbackId});heard['video-can-play']({playbackId});heard['video-audio-track']({playbackId,trackNumber:0});heard['video-audio-track']({playbackId,trackNumber:2})
+ assert.deepEqual(set,[2,2])
+ for(let i=0;i<20;i++){heard['video-audio-track']({playbackId,trackNumber:0})}
+ assert.equal(set.length,8)
+ playbackId='https://a.example/x.m3u8';heard['video-can-play']({playbackId})
+ assert.equal(set.length,8)
+})
+test('MP4 nach HLS: die Adresse lässt den Player die Art des Videos neu prüfen',async()=>{
+ const seen=await menu(true,"var plain=resolveOne;resolveOne=async(k,m,n,want)=>{const item=await plain(k,m,n,want);item.videoSources[0]={...item.videoSources[0],type:k===101?'mp4':'m3u8',url:'https://a.example/'+k+(k===101?'.mp4':k===36?'/stream':'.m3u8')};return item};",
+  'const urls=[];for(const place of p.getSettings().episodeServers){try{const r=await p.findEpisodeServer(ep,place);urls.push(r.videoSources[0].url+(Object.keys(r.headers).length?"|proxy":""))}catch{}}return urls.join(" ")')
+ // The check in Seanime's player, video-core-hls.ts.
+ assert.doesNotMatch(seen.split(' ').find(url=>url.includes('/101')),/\.(mp4|avi|3gp|ogg)($|\?)/i)
+ assert.match(seen,/\/101\.mp4#video\|proxy( |$)/)
+ assert.match(seen,/\/34\.m3u8( |$)/)
+ assert.match(seen,/\/36\/stream#\.m3u8( |$)/)
+})
+test('Tonspuren zählen so, wie Seanimes Proxy sie sortiert, ohne Proxy wie in der Playlist',async()=>{
+ const line=(name,lang)=>`#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="a",NAME="${name}",LANGUAGE="${lang}",URI="${lang}.m3u8"`
+ const raw=['#EXTM3U',line('Japanese','ja'),line('English','en'),line('English','en'),line('Commentary','ja'),line('Deutsch','ger'),'#EXT-X-STREAM-INF:BANDWIDTH=1,RESOLUTION=1920x1080,AUDIO="a"','v.m3u8'].join('\n')
+ const order=headers=>sandbox('de',raw)(`checkSegment=async()=>{};inspectSource({type:'m3u8',url:'https://test.example/master'},${headers},57,{dub:true},'de').then(x=>x.order.join())`)
+ assert.equal(await order("{Referer:'https://test.example/'}"),',de,en,ja')
+ assert.equal(await order('{}'),'ja,en,en,,de')
+})
+test('Bei nur einer Sprache bleibt das Menü im Player bei der Auflösung',async()=>{
+ const one="has={7:['es']};var before=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57){throw Error('fehlt')}return before(k,m,n,want)};"
+ assert.equal(await menu(true,one,'return (await p.findEpisodeServer(ep,"Auto")).server'),'Spanish only')
+ assert.equal(await menu(true,'','return (await p.findEpisodeServer(ep,"Auto")).server'),'Languages: in the player')
+})
+// Looks for the other languages of an episode, with sources that only exist here.
+async function voices(setup,then){
+ const box=await clockbox()
+ box.saved=new Map();box.$store={get:key=>box.saved.get(key),set:(key,value)=>{box.saved.set(key,value)}}
+ return vm.runInContext(`ownDubs=(m,want)=>want==='fr'?[[109],[129]]:[];subtitled=async()=>null;
+  const item=(k,want,order)=>({k,want,voice:want,order,languages:order||[want],height:1080,headers:{},videoSources:[{type:'m3u8',url:'https://a.example/'+k+'.m3u8'}]})
+  const gone=Object.assign(Error('no title found'),{missing:true})
+  const look=async(n,seconds)=>{const s=otherVoices({id:7,dub:true},n,Promise.resolve(null));await within(s.done,seconds).catch(()=>null);s.keep();return voiceMenu({dub:true},null,s.found,s.more).map(e=>e.videoSources[0].quality+'/'+e.videoSources[0].label.split(' ')[0]).sort().join()}
+  ${setup};(async()=>{${then}})()`,box)
+}
+test('Eine langsame Quelle hält die nächste mit derselben Sprache nicht auf',async()=>{
+ const slow="resolveOne=async(k,m,n,want)=>{if(k===109){return after(9000,item(109,'fr'))}if(k===129){return item(129,'fr')}throw gone}"
+ assert.equal(await voices(slow,'return look(1,2)'),'French/VoiranimeRip')
+ // Something better may still come, but at the end of the time the first answer counts.
+ const draft="ownDubs=(m,want)=>want==='fr'?[[109,129]]:[];resolveOne=async(k,m,n,want)=>{if(k===109){return after(9000,item(109,'fr'))}if(k===129){return {...item(129,'fr'),height:720}}throw gone}"
+ assert.equal(await voices(draft,'return look(1,2)'),'French/VoiranimeRip')
+})
+test('Mehrere Quellen mit vielen Tonspuren ergänzen sich im Menü',async()=>{
+ const many="resolveOne=async(k,m,n,want)=>{if(want!=='auto'){throw gone}if(k===57){return item(57,'auto',['ja','en'])}if(k===123){return item(123,'auto',['ja','hi','xx','ta'])}throw gone}"
+ const seen=await voices(many,'return look(1,2)')
+ assert.deepEqual(seen.split(',').map(entry=>entry.split('/')[0]),['English','Hindi','Japanese','Tamil'])
+})
+test('Nur eine sicher fehlende Serie wird gemerkt, nicht eine fehlende Folge',async()=>{
+ const reply=error=>`let open=false;resolveOne=async(k,m,n,want)=>{if(want==='fr'&&k===109&&open){return item(109,'fr')}throw want==='fr'&&!open?${error}:gone}`
+ const twice="const a=await look(7,2);open=true;return a+'|'+await look(6,2)"
+ assert.equal(await voices(reply("Error('Medley: No clear match at this source')"),twice),'|French/Voiranime')
+ assert.equal(await voices(reply("Error('HTTP 503')"),twice),'|French/Voiranime')
+ assert.equal(await voices(reply('gone'),twice),'|')
+ assert.equal(await voices(reply("Error('AniWorld has no German dub')"),twice),'|')
+})
+test('Ist der Server zu langsam für das große Bild, nimmt Medley das kleine',async()=>{
+ const list='#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=4900000,RESOLUTION=1920x1080\nn/index.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=430000,RESOLUTION=852x480\nl/index.m3u8'
+ const run=(slow,file)=>sandbox('fr',list)(`fetch=async url=>({ok:true,status:200,text:async()=>/master/.test(url)?${JSON.stringify(list)}:/index/.test(url)?'#EXTM3U\\n#EXTINF:10,\\nseg.ts':'GGGGGGGGGGGGGGGGGGGG'});tooSlow=async()=>${slow};inspectSource({type:'m3u8',url:'https://test.example/hls2/a_,n,l,${file}/master.m3u8?t=1'},{},109,{dub:true},'fr').then(x=>x.height+' '+x.videoSources[0].url)`)
+ assert.equal(await run(true,'.urlset'),'480 https://test.example/hls2/a_,n,l,.urlset/l/index.m3u8')
+ assert.equal(await run(false,'.urlset'),'1080 https://test.example/hls2/a_,n,l,.urlset/master.m3u8?t=1')
+ assert.equal(await run(true,''),'1080 https://test.example/hls2/a_,n,l,/master.m3u8?t=1')
+})
+// Requests to tot.example stay open until release() is called.
+function queueBox(){
+ const sent=[],held=[];let now=1e12
+ const web=(url,options)=>{
+  if(options.signal?.aborted){return Promise.reject(options.signal.reason)}
+  sent.push(url.split('/')[2])
+  return url.includes('tot.')?new Promise(resolve=>{held.push(()=>resolve({ok:true,status:200}))}):Promise.resolve({ok:true,status:200})
+ }
+ const box=vm.createContext({URL,console,$sleep:ms=>{now+=ms},fetch:web.bind(null),jetzt:()=>now})
+ vm.runInContext(m.payload+";Date.now=()=>jetzt();var ask=(n,site,timeout=9)=>Promise.all(Array.from({length:n},(_,i)=>publicRequest('https://'+site+'/'+i,{timeout}).then(()=>'ok',error=>error.message)))",box)
+ return {sent,release:n=>held.splice(0,n).forEach(give=>give()),run:code=>vm.runInContext(code,box),pause:()=>new Promise(resolve=>{setTimeout(resolve,10)})}
+}
+test('Eine einzelne Anfrage wartet nicht auf die vielen Seiten einer langen Serie',async()=>{
+ const {sent,release,run,pause}=queueBox()
+ run("nextCall(false);void ask(60,'tot.example');void ask(1,'kurz.example')")
+ assert.equal(sent.length,30)
+ release(1);await pause()
+ assert.equal(sent[30],'kurz.example')
+})
+test('Tote Anfragen früherer Abrufe nehmen der Uhr nie den letzten Platz',async()=>{
+ const {sent,release,run,pause}=queueBox()
+ run("nextCall(false);void ask(30,'tot.example');nextCall(true);nextCall(false);void ask(30,'tot.example')")
+ // Two of the 44 places belong to the clocks of both calls.
+ assert.equal(sent.length,42)
+ // What finds no place gives up in time instead of waiting for the dead ones.
+ assert.equal((await run("ask(1,'kurz.example',2)"))[0],'timeout kurz.example')
+ assert.equal(sent.includes('kurz.example'),false)
+ // An old request that ends makes room for the call that runs now.
+ run("nextCall(true);nextCall(false);var late=ask(1,'kurz.example')")
+ release(5);await pause()
+ assert.equal((await run('late'))[0],'ok')
+})
+test('Auf Japanisch, Englisch und Deutsch wartet der Start etwas länger, auf andere Sprachen nicht',async()=>{
+ const open=async(delays)=>{
+  const box=await clockbox()
+  box.$store={get:()=>undefined,set:(key,value)=>{if(key.startsWith('klangspur:menu')){box.menu=value.list.map(entry=>JSON.parse(entry).videoSources[0].quality).join()}}}
+  // Sources answer exactly when the clock gets there.
+  const due=[]
+  box.$sleep=ms=>{box.now+=ms;for(const job of due.filter(({at})=>at<=box.now)){due.splice(due.indexOf(job),1);job.give()}}
+  box.after=(ms,value)=>ms?new Promise(resolve=>{due.push({at:box.start+ms,give:()=>resolve(value)})}):Promise.resolve(value)
+  box.delays=delays
+  await vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null;
+   resolveOne=async(k,m,n,want)=>{
+    const code=m.dub?{36:'en',34:'de',7:'es'}[k]:k===57&&'ja'
+    if(!code||m.dub&&code!==want){throw Object.assign(Error('no title found'),{missing:true})}
+    return after(delays[code]||0,{k,sub:!m.dub,want,voice:code,order:[],languages:[code],height:1080,bandwidth:1,ownSubtitles:true,headers:{},tracks:[],videoSources:[{type:'m3u8',url:'https://a.example/'+k+'.m3u8'}]})
+   };new Provider().openEpisode({number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2020,false,1,false]),1])},'Auto')`,box)
+  return [box.menu,Math.round((box.now-box.start)/500)/2]
+ }
+ assert.deepEqual(await open({de:3800,es:9000}),['Japanese,German,English',4])
+ assert.deepEqual(await open({es:3800}),['Japanese,German,English',3])
+ const [menu,seconds]=await open({de:9000})
+ assert.equal(menu,'Japanese,English,Spanish')
+ assert.ok(seconds<=5.5,String(seconds))
+})
+test('Bittet AniWorld um eine Pause, gilt Deutsch nicht als fehlend',()=>{
+ assert.equal(sandbox('de',master)("lacks(34,Error('AniWorld asks for a pause'))"),false)
+})
+test('AnimeAV1 gibt ohne spanische Synchro nicht die japanische Fassung aus',()=>{
+ assert.match(m.payload,/hasDub\(slug, episodes\[0\]\.number\)\)\) \{\s*return \[\];/)
+ assert.doesNotMatch(m.payload,/no tiene doblaje/)
+})
+test('Der Originalton chinesischer Serien heißt nicht Japanisch',async()=>{
+ const name='const all=[];for(const place of p.getSettings().episodeServers){try{const v=(await p.findEpisodeServer(ep,place)).videoSources[0];all.push(v.quality+" "+/\\d+/.exec(v.url))}catch{}}return all.join()'
+ const land=country=>`originalVoice=((own)=>async m=>{const plain=fetch;fetch=async()=>({ok:true,status:200,text:async()=>'{"data":{"Media":{"countryOfOrigin":"${country}"}}}'});try{return await own(m)}finally{fetch=plain}})(originalVoice);`
+ assert.match(await menu(false,land('CN'),name),/^Chinese 57,/)
+ assert.match(await menu(true,land('KR'),name),/Korean 57/)
+ assert.match(await menu(false,land('JP'),name),/^Japanese 57,/)
+ // A track that says it is Japanese is one.
+ const own="var plainOne=resolveOne;resolveOne=async(k,m,n,want)=>!m.dub&&k===57?stream(k,'ja',true,['ja','zh']):plainOne(k,m,n,want);"
+ assert.match(await menu(false,land('CN')+own,name),/^Japanese 57,.*Chinese 57/)
 })

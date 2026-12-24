@@ -1,0 +1,22 @@
+{
+  "id": "medley-player",
+  "name": "Medley Player",
+  "type": "plugin",
+  "language": "javascript",
+  "lang": "multi",
+  "version": "1.0.0",
+  "author": "Lampe",
+  "description": "Puts Medley's languages behind a headphones button in the player and switches to the one you pick.",
+  "plugin": {
+    "version": "1",
+    "permissions": {
+      "scopes": [
+        "playback"
+      ]
+    }
+  },
+  "notes": "Needs Medley 0.22.0 or newer. The playback permission is only used to switch the audio track.",
+  "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json",
+  "website": "https://github.com/Lampe332/seanime-medley",
+  "readme": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/README.md"
+}

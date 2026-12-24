@@ -41,7 +41,7 @@ Ab Werk sucht Medley Deutsch, dann Englisch, dann Japanisch, dazu deutsche Unter
 1. Klicke auf der Seite **Extensions** in der Medley-Karte auf das Regler-Symbol.
 2. Wähle deine Sprachen und klicke auf **Save**.
 3. Öffne einen Anime, geh auf den Reiter **Online streaming** und wähle **Medley**.
-4. Wähle im Menü neben **Medley** eine Sprache oder klicke auf **Switch to dub**, dann startet deine 1. Wahl. Sonst bekommst du japanischen Ton mit Untertiteln.
+4. Klicke auf **Switch to dub**, dann startet deine 1. Wahl. Sonst bekommst du japanischen Ton mit Untertiteln.
 
 <img src="assets/settings.png" width="576" alt="Einstellungen von Medley ab Werk: Dub language 1st choice German, 2nd choice English, 3rd choice Japanese, Subtitle language (sub mode) German">
 
@@ -49,11 +49,23 @@ Die 2. und 3. Wahl darf **None** sein. **Automatic (most languages)** nimmt den 
 
 ## Sprache beim Schauen wechseln
 
-Das Menü neben **Medley** über dem Player zeigt jede Sprache, die Medley für die Folge gefunden hat, Synchros und Japanisch. Wähle eine aus, und das Video läuft an derselben Stelle weiter. Ob du im Dub- oder im Sub-Modus bist, spielt keine Rolle.
+Klicke unten rechts im Player auf das Kopfhörer-Symbol und wähle eine Sprache. Das Bild läuft weiter, nur der Ton wechselt. In der Liste steht jede Sprache, die zum laufenden Video passt.
 
-Seanime merkt sich deine Wahl und nimmt sie auch bei anderen Anime. Hat eine Folge diese Sprache nicht, startet sie wie gewohnt.
+Das Film-Symbol daneben zeigt jede Sprache, die Medley für die Folge gefunden hat, mit Quelle und Auflösung. Eine Auswahl dort lädt diesen Stream und macht an derselben Stelle weiter. Nimm es für eine Sprache, die beim Kopfhörer-Symbol fehlt. Ob du im Dub- oder im Sub-Modus bist, spielt keine Rolle. Seanime merkt sich diese Wahl auch für andere Anime.
 
-**More languages (headphones menu)** ist ein einzelner Stream mit mehreren Tonspuren. Er beginnt auf Japanisch, die Spur wechselst du über das Kopfhörersymbol im Player.
+Die Liste beim Kopfhörer-Symbol braucht Seanime auf dem üblichen Port 43211, ohne Server-Passwort und ohne den strengen Sicherheitsmodus. Sonst zeigt nur das Film-Symbol alle Sprachen, und ein Video mit mehreren Tonspuren startet auf Japanisch.
+
+### Freiwillig: Medley Player
+
+Medley läuft auch ohne ihn. Der kleine Zusatz packt alles in ein Menü hinter dem Kopfhörer-Symbol und nimmt das Feld neben **Medley** weg, in dem es nichts mehr zu wählen gibt. Er startet die richtige Tonspur auch dort, wo die Liste von oben nicht geht, und hilft bei ein paar Videos, denen in den ersten Sekunden der Ton fehlt. Installiere ihn wie Medley, nur mit dieser Adresse, und klicke danach auf der Seite **Extensions** auf **Grant**:
+
+```
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
+```
+
+### Auf dem Handy
+
+Dieselbe Datei läuft in Seanime Mobile ab Version 4.5.0, den Zusatz brauchst du dort nicht. Öffne die Einstellungen im Player und tippe auf **Qualität**, um eine Sprache zu wählen. **Several languages, see Audio** ist ein Video mit mehreren Tonspuren. Seine Sprachen stehen im Fenster für Untertitel und Ton.
 
 Medley sucht etwa vier Sekunden, bevor eine Folge startet. Braucht eine Quelle länger, fehlt ihre Sprache im Menü, auch wenn es die Folge dort gibt.
 
@@ -79,7 +91,7 @@ Gemessen am 23. Dezember 2026. Die Zahlen für Untertitel und Filme stehen unter
 
 ### Warum startet meine Synchro auf Japanisch?
 
-Manche Streams haben mehrere Tonspuren, und Seanimes Player beginnt dort mit Japanisch. Klicke im Player auf das Kopfhörersymbol und wähle deine Sprache. Dauerhaft geht es in den Player-Einstellungen bei der bevorzugten Tonsprache. Dort steht ab Werk `jpn,jp,jap,japanese`.
+Dein Seanime läuft auf einem anderen Port, mit Server-Passwort oder im strengen Sicherheitsmodus. Videos mit mehreren Tonspuren starten dann auf Japanisch. Klicke im Player auf das Kopfhörer-Symbol und wähle deine Sprache, oder installiere Medley Player wie oben beschrieben. Dauerhaft geht es in den Player-Einstellungen bei der bevorzugten Tonsprache. Dort steht ab Werk `jpn,jp,jap,japanese`.
 
 ### Warum fehlt eine Folge auf Deutsch?
 
@@ -229,6 +241,6 @@ In `src/providers` liegt eine Datei je Quelle.
 
 ## Stand und Lizenz
 
-Diese Seite beschreibt Version 0.21.0. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
+Diese Seite beschreibt Version 0.22.0. Auf einem Pixel Tablet mit Seanime Mobile wurde Medley mit einer Handvoll Serien getestet, nicht mit der ganzen Liste.
 
 Medley ist von Lampe und steht unter der [GPL-3.0](LICENSE). Die acht oben genannten Adapter anderer Autoren behalten ihre MIT-Lizenz.

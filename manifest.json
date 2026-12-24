@@ -4,7 +4,7 @@
   "type": "onlinestream-provider",
   "language": "javascript",
   "lang": "multi",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "author": "Lampe",
   "description": "Anime series and movies from 45 sources in one entry. Starts in the language you choose and falls back to your next choice.",
   "userConfig": {
@@ -549,7 +549,7 @@
       }
     ]
   },
-  "notes": "Switching\t\tThe menu next to \"Medley\" above the player lists every language found for the episode. Seanime remembers what you pick.\nStart\t\tDub mode starts in your 1st choice, then tries the 2nd and 3rd. Sub mode starts in Japanese.\nAudio\t\t\"More languages\" is one stream with several audio tracks. It starts in Japanese, switch in the headphones menu.\nSubtitles\t\tYour subtitle language starts on its own. The other languages are in the subtitle menu.\nMovies\t\tMovies, OVAs and specials are included.\nLabels\t\tLanguage labels come from the playlists or from the sources. They can be wrong.",
+  "notes": "Switching\t\tThe headphones button at the bottom right of the player changes the language while the picture keeps running. The film button next to it lists every language found for the episode. Seanime remembers what you pick there.\nStart\t\tDub mode starts in your 1st choice, then tries the 2nd and 3rd. Sub mode starts in Japanese.\nAudio\t\tWith a server password, another port than 43211 or the strict security mode, videos with several languages start in Japanese. The add-on \"Medley Player\" helps there.\nSubtitles\t\tYour subtitle language starts on its own. The other languages are in the subtitle menu.\nMovies\t\tMovies, OVAs and specials are included.\nLabels\t\tLanguage labels come from the playlists or from the sources. They can be wrong.",
   "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json",
   "website": "https://github.com/Lampe332/seanime-medley",
   "readme": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/README.md"
