@@ -231,4 +231,4 @@ In `src/providers` liegt eine Datei je Quelle.
 
 Diese Seite beschreibt Version 0.21.0. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
 
-Medley ist von Lampe. Eine Lizenz für das ganze Projekt gibt es noch nicht.
+Medley ist von Lampe und steht unter der [GPL-3.0](LICENSE). Die acht oben genannten Adapter anderer Autoren behalten ihre MIT-Lizenz.

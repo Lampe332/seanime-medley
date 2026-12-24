@@ -231,4 +231,4 @@ npm test
 
 This page describes version 0.21.0. Medley has not been tested on a device with Seanime Mobile yet.
 
-Medley is made by Lampe. There is no license for the project as a whole yet.
+Medley is made by Lampe and licensed under the [GPL-3.0](LICENSE). The eight adapters by other authors listed above keep their MIT license.
