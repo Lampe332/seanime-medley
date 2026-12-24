@@ -140,7 +140,7 @@ async function guarded(k,m,job,server=''){
 }
 async function compareGroup(group,m,n,want,fast){
  const ready=[]
- const pending=group.map(k=>resolveOne(k,m,n,want).then(item=>{ready.push(item);return item}).catch(()=>null))
+ const pending=group.map(k=>resolveOne(k,m,n,want).then(item=>{ready.push(item);m.quick||=item;return item}).catch(()=>null))
  if(fast&&pending.length>1){
   const first=await Promise.race(pending)
   if(first&&first.languages.length>1){return first}
@@ -377,7 +377,7 @@ async function inspectSource(src,headers,k,m,want){
  const desc=languages.length?languages.join(' / ').toUpperCase():voice?voice.toUpperCase()+' · as listed by source':'Audio not confirmed'
  // Forced and sign tracks only cover a few lines.
  const ownSubtitles=!m.dub&&(src.subtitles||[]).some(t=>subtitleCode(String(t.language||''))===subtitleWish()&&!/forced|signs/i.test(t.language))
- return {height,bandwidth,languages,k,commentary,ownSubtitles,headers,tracks:src.subtitles||[],voice:m.dub&&languages.length<2?want:'ja',videoSources:[{url:src.url,type:src.type,quality:label+' · '+(src.quality||'Auto'),label:desc,subtitles:arrangeSubtitles(src.subtitles,m.dub&&languages.length<2?want:'ja')}]}
+ return {height,bandwidth,languages,k,sub:!m.dub,commentary,ownSubtitles,headers,tracks:src.subtitles||[],voice:m.dub&&languages.length<2?want:'ja',videoSources:[{url:src.url,type:src.type,quality:label+' · '+(src.quality||'Auto'),label:desc,subtitles:arrangeSubtitles(src.subtitles,m.dub&&languages.length<2?want:'ja')}]}
 }
 // Start times of the spoken lines, from VTT, SRT or ASS.
 function lineStarts(text){
@@ -464,6 +464,14 @@ async function donated(k,m,n){
 // These can hang for half a minute. The next language must not wait for them that long.
 // AnimeUnion's normal answers take up to six seconds, the others are quicker.
 const patience={9:5,20:7,24:5}
+// The subtitled version next to a dub. Its draft plays, but may still lack subtitles of other sources.
+function subtitled(m,n){
+ if(!m.subbed){
+  m.original={...m,dub:false,served:null,draft:null,quick:null}
+  m.subbed=pickSource(m.original,n).catch(()=>null)
+ }
+ return m.subbed
+}
 async function pickSource(m,n){
  let foreignSubs
  const late=[]
@@ -471,8 +479,6 @@ async function pickSource(m,n){
  if(!m.dub){m.library||=openLibrary(m,n)}
  const own=m.dub?null:burned[subtitleWish()]
  // New episodes often have no dub yet. Japanese then means the subtitled version.
- let subbed
- const subtitled=()=>{subbed||=pickSource({...m,dub:false,served:null},n).catch(()=>null);return subbed}
  const list=wishes(m)
  // Sources with burned-in subtitles are asked right away, about half of the shows need them.
  const early=own?compareGroup(own,m,n,list[0],false).catch(()=>null):null
@@ -491,13 +497,13 @@ async function pickSource(m,n){
  const ahead=want=>{
   const next=list[list.indexOf(want)+1],running=m.status==='RELEASING'
   if(!m.dub||!next){return}
-  if(running&&list.includes('ja')){void subtitled()}
+  if(running&&list.includes('ja')){void subtitled(m,n)}
   if(next==='ja'){return}
   for(const group of running?groups(m,next):groups(m,next).slice(0,1)){void ask(group,next).then(item=>item&&fill(item)).catch(()=>null)}
  }
  for(const want of list){
   if(m.dub&&want==='ja'){
-   const item=await subtitled()
+   const item=await subtitled(m,n)
    if(item){return item}
   }
   for(const group of groups(m,want)){
@@ -506,6 +512,7 @@ async function pickSource(m,n){
    const job=group===own?early:ask(group,want),limit=group!==own&&patience[group[0]]
    let item=await (limit?within(job,limit).catch(()=>{late.push(job);return null}):job)
    if(!item){ahead(want);continue}
+   m.draft||=item
    item=await fill(item)
    // Burned-in subtitles in the wished language beat switchable ones without it.
    if(own&&!item.ownSubtitles&&!own.includes(item.k)){foreignSubs||=item;continue}
@@ -520,11 +527,58 @@ async function pickSource(m,n){
  }
  return null
 }
+// The player's server menu lists the languages of an episode. Seanime asks for its entries one after
+// another and waits for all of them. So the first call looks for every language at once and the
+// others only read what it found.
+const places=['Auto',...Array.from({length:15},(_,i)=>String(i+2))]
+const several='More languages (headphones menu)'
+function voiceName(item){
+ if(item.sub){return 'Japanese'}
+ if(item.languages.length>1){return several}
+ return subtitleLabels[item.languages[0]||(item.voice==='auto'?spoken[item.k]:item.voice)]||'Dub'
+}
+// Sources that only have this one language. Streams with several tracks always start in Japanese.
+function ownDubs(m,want){
+ return groups(m,want).filter(group=>!patience[group[0]]&&(group[0]===36&&group.length===1||!group.some(k=>routes.ja[0].includes(k))))
+}
+function otherVoices(m,n,first){
+ const found=new Map(),dub={...m,dub:true,state:{},served:m.dub?m.served:null}
+ const look=async(name,job)=>{const item=await job().catch(()=>null);if(item&&voiceName(item)===name){found.set(name,item)}}
+ // Seanime keeps the connection of every request open for minutes. The next episodes of a show
+ // therefore only ask the source that had the language, 0 stands for none.
+ const key='klangspur:voices:'+m.id%16,old=$store.get(key)
+ const known=old&&old.id===m.id&&old.until>Date.now()?old:{id:m.id,until:Date.now()+3*3600_000,from:{}}
+ const jobs=Object.keys(routes).filter(want=>!['auto','sub','ja'].includes(want)&&known.from[want]!==0).map(want=>look(subtitleLabels[want],async()=>{
+  for(const group of known.from[want]?[[known.from[want]]]:ownDubs(dub,want)){
+   const item=await compareGroup(group,dub,n,want,false)
+   if(item){known.from[want]=item.k;return item}
+  }
+  // A source that had it may just be down. It is not written off, all are asked next time.
+  if(known.from[want]){delete known.from[want]}else{known.from[want]=0}
+  return null
+ }))
+ jobs.push(look('Japanese',()=>m.dub?subtitled(m,n):first))
+ // The Japanese stream often brings the other languages along.
+ jobs.push(look(several,async()=>{
+  const item=await(m.dub?subtitled(m,n):first)
+  return item&&item.languages.length>1?null:compareGroup(routes.auto[0],dub,n,'auto',false)
+ }))
+ return {found,done:Promise.all(jobs),keep:()=>$store.set(key,known)}
+}
+// What starts by default comes first, then the wished languages, then the rest by name.
+function voiceMenu(m,main,found){
+ const wished=[...wishes({...m,dub:true}),'ja'].map(k=>subtitleLabels[k]),place=name=>name===several?99:wished.includes(name)?wished.indexOf(name):50
+ const rest=[...found].filter(([name])=>!main||name!==voiceName(main))
+ rest.sort(([a],[b])=>place(a)-place(b)||a.localeCompare(b))
+ return [...(main?[[voiceName(main),main]]:[]),...rest].slice(0,places.length).map(([server,item])=>({server,headers:item.headers,videoSources:item.videoSources}))
+}
+// A few places are enough, the entries are read right after they were found.
+function menuKey(episode){return 'klangspur:menu:'+episode.number%8}
 function episodeEntries(id,m,list){
  return list.map(e=>({id:JSON.stringify([id,e.number]),number:e.number,title:m.format==='MOVIE'?'Movie':'Episode '+e.number,url:'https://anilist.co/anime/'+m.id+'#episode-'+e.number}))
 }
 class Provider{
- getSettings(){return {episodeServers:['Auto'],supportsDub:true}}
+ getSettings(){return {episodeServers:places,supportsDub:true}}
  async search(opts){
   const m=opts.media
   if(!m||m.isAdult!==false||!formats.has(m.format)||!m.id||!m.romajiTitle){return []}
@@ -559,15 +613,41 @@ class Provider{
   }
   return episodeEntries(id,m,longest)
  }
- findEpisodeServer(episode,server){return timed(()=>this.openEpisode(episode,server))}
+ findEpisodeServer(episode,server){
+  const at=places.indexOf(server)
+  if(at<1){return timed(()=>this.openEpisode(episode,server))}
+  const menu=typeof $store==='undefined'?null:$store.get(menuKey(episode))
+  valid(menu&&menu.id===episode.id&&menu.until>Date.now()&&menu.list[at])
+  return JSON.parse(menu.list[at])
+ }
  async openEpisode(episode,server){
   const [id,n]=JSON.parse(episode.id);valid(n===episode.number&&Number.isInteger(n)&&n>0&&['Auto','default'].includes(server))
   const m=decode(id)
   m.state={skipped:false}
-  let item=await pickSource(m,n)
-  if(!item&&m.state.skipped){item=await pickSource({...m,force:true,served:null},n)}
+  m.served=new Map()
+  // Without its own clock and store Medley cannot offer a menu, then only the first choice starts.
+  const begun=Date.now(),menuWorks=ownTimer&&typeof $store!=='undefined',first=pickSource(m,n)
+  // The first choice gets a head start, the other languages would slow it down.
+  if(menuWorks){
+   if(m.dub){void subtitled(m,n)}
+   await within(first,0.7).catch(()=>null)
+  }
+  const others=menuWorks?otherVoices(m,n,first):null
+  let item=await first
+  if(!item&&m.state.skipped){item=await pickSource({...m,force:true,served:null,subbed:null},n)}
+  if(others){
+   await windDown(others.done,Math.max(0.3,2.8-(Date.now()-begun)/1000))
+   const early=m.original?.draft||m.original?.quick
+   if(early&&!others.found.has('Japanese')){others.found.set('Japanese',early)}
+   others.keep()
+   const original=others.found.get('Japanese')
+   if(original?.languages.length>1){others.found.set(several,original)}
+   const menu=voiceMenu(m,item,others.found)
+   $store.set(menuKey(episode),{id:episode.id,until:Date.now()+60_000,list:menu.map(entry=>JSON.stringify(entry))})
+   if(menu.length){return menu[0]}
+  }
   if(!item){throw new Error('Medley: No source has this episode in your languages')}
-  return {server,headers:item.headers,videoSources:item.videoSources}
+  return {server:voiceName(item),headers:item.headers,videoSources:item.videoSources}
  }
 }
 

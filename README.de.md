@@ -41,11 +41,21 @@ Ab Werk sucht Medley Deutsch, dann Englisch, dann Japanisch, dazu deutsche Unter
 1. Klicke auf der Seite **Extensions** in der Medley-Karte auf das Regler-Symbol.
 2. Wähle deine Sprachen und klicke auf **Save**.
 3. Öffne einen Anime, geh auf den Reiter **Online streaming** und wähle **Medley**.
-4. Klicke für eine Synchro auf **Switch to dub**. Sonst bekommst du japanischen Ton mit Untertiteln.
+4. Wähle im Menü neben **Medley** eine Sprache oder klicke auf **Switch to dub**, dann startet deine 1. Wahl. Sonst bekommst du japanischen Ton mit Untertiteln.
 
 <img src="assets/settings.png" width="576" alt="Einstellungen von Medley ab Werk: Dub language 1st choice German, 2nd choice English, 3rd choice Japanese, Subtitle language (sub mode) German">
 
 Die 2. und 3. Wahl darf **None** sein. **Automatic (most languages)** nimmt den Stream mit den meisten Tonspuren. **Fast (first source with several languages)** nimmt den ersten mit mehr als einer und steht nur bei der 1. Wahl.
+
+## Sprache beim Schauen wechseln
+
+Das Menü neben **Medley** über dem Player zeigt jede Sprache, die Medley für die Folge gefunden hat, Synchros und Japanisch. Wähle eine aus, und das Video läuft an derselben Stelle weiter. Ob du im Dub- oder im Sub-Modus bist, spielt keine Rolle.
+
+Seanime merkt sich deine Wahl und nimmt sie auch bei anderen Anime. Hat eine Folge diese Sprache nicht, startet sie wie gewohnt.
+
+**More languages (headphones menu)** ist ein einzelner Stream mit mehreren Tonspuren. Er beginnt auf Japanisch, die Spur wechselst du über das Kopfhörersymbol im Player.
+
+Medley sucht etwa vier Sekunden, bevor eine Folge startet. Braucht eine Quelle länger, fehlt ihre Sprache im Menü, auch wenn es die Folge dort gibt.
 
 ## So wählt Medley die Sprache
 
@@ -61,7 +71,7 @@ Bei Untertiteln gibt es eine Wahl statt drei. Medley sucht zuerst Untertitel, di
 
 Ein Kästchen ist eine Serie. Englisch und Spanisch gab es bei allen, Französisch, Deutsch und Portugiesisch bei den meisten. Steht bei dir Polnisch oder Ukrainisch vorn, hörst du meistens deine 2. Wahl.
 
-Mit Deutsch zuerst liefen alle 25 Videos an, im Schnitt nach 2,5 Sekunden, spätestens nach 7,2. Für einige Sprachen fand sich gar keine frei zugängliche Quelle mit Synchro: Katalanisch, Niederländisch, Tschechisch, Türkisch, Ungarisch und die nordischen Sprachen.
+Mit Deutsch zuerst liefen alle 25 Videos an. Das war Version 0.20.0, noch ohne Sprachmenü. Seitdem dauert ein Start rund vier Sekunden. Für einige Sprachen fand sich gar keine frei zugängliche Quelle mit Synchro: Katalanisch, Niederländisch, Tschechisch, Türkisch, Ungarisch und die nordischen Sprachen.
 
 Gemessen am 23. Dezember 2026. Die Zahlen für Untertitel und Filme stehen unter [Nachschlagen](#nachschlagen).
 
@@ -219,6 +229,6 @@ In `src/providers` liegt eine Datei je Quelle.
 
 ## Stand und Lizenz
 
-Diese Seite beschreibt Version 0.20.1. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
+Diese Seite beschreibt Version 0.21.0. Auf einem Gerät mit Seanime Mobile ist Medley noch nicht getestet.
 
 Medley ist von Lampe. Eine Lizenz für das ganze Projekt gibt es noch nicht.

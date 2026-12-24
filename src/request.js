@@ -45,7 +45,7 @@ async function readPage(key,load){
 // to Seanime. Together with short sleeps that makes a clock for as long as requests are open.
 // It must not start while Seanime is still running the call itself, see timed(). Without timed()
 // that is certain after the first real answer. Seanime Mobile keeps timeouts itself.
-const timer={waiting:new Set(),on:false,ready:false,over:false,call:0,open:0}
+const timer={waiting:new Set(),on:false,ready:false,over:false,closing:false,call:0,open:0,running:0,busy:0,queue:[]}
 const ownTimer=typeof $sleep==='function'&&/\[native code\]/.test(Function.prototype.toString.call(fetch))
 async function tick(){
   timer.open++
@@ -78,22 +78,38 @@ function limited(address,cfg){
   if(!ownTimer){return fetch(address,cfg)}
   return new Promise((resolve,reject)=>{
     // Slower sources stop once the call is over.
-    if(timer.over){return}
+    if(timer.over||timer.closing){return}
     const {call}=timer
-    const item={until:Date.now()+cfg.timeout*1000,expire:()=>reject(new Error('timeout '+String(address).split('/')[2]))}
+    // Seanime runs at most 50 requests at a time and dead ones keep their place for half a minute.
+    // If all are taken even the clock stops, so some always stay free.
+    const free=()=>{
+      if(item.done||timer.call!==call){return}
+      item.done=true
+      timer.busy--
+      if(timer.queue.length&&!timer.closing){timer.queue.shift()()}
+    }
+    const item={until:0,expire:()=>{free();reject(new Error('timeout '+String(address).split('/')[2]))}}
     // Answers for a call that is already over are dropped.
     const settle=give=>(value)=>{
       timer.open--
       if(timer.call!==call){return}
+      timer.running--
+      free()
       timer.waiting.delete(item)
       timer.ready=true
       give(value)
       void runClock()
     }
-    timer.waiting.add(item)
-    timer.open++
-    fetch(address,cfg).then(settle(resolve)).catch(settle(reject))
-    void runClock()
+    const send=()=>{
+      item.until=Date.now()+cfg.timeout*1000
+      timer.waiting.add(item)
+      timer.open++
+      timer.running++
+      timer.busy++
+      fetch(address,cfg).then(settle(resolve)).catch(settle(reject))
+      void runClock()
+    }
+    if(timer.busy<30){send()}else{timer.queue.push(send)}
   })
 }
 // Gives up waiting for something that would only be a bonus.
@@ -105,6 +121,17 @@ function within(job,seconds){
     void runClock()
     job.then(resolve).catch(reject).finally(()=>timer.waiting.delete(item))
   })
+}
+// Extra work may go on for some seconds. Then nothing new starts and running requests get a last
+// moment, so that hardly any is left when the call ends.
+async function windDown(job,seconds){
+  await within(job,seconds).catch(()=>null)
+  timer.closing=true
+  const until=Date.now()+900
+  while(timer.running&&Date.now()<until){
+    $sleep(5)
+    await tick()
+  }
 }
 // Single connections stall now and then, a second one usually answers at once.
 async function patient(address,cfg){
@@ -121,6 +148,10 @@ function nextCall(over){
   timer.on=false
   timer.ready=!over
   timer.over=over
+  timer.closing=false
+  timer.running=0
+  timer.busy=0
+  timer.queue=[]
 }
 // Seanime runs a call on one thread and all answers on another, without a lock. It also hands a
 // runtime to the next call while old requests are open. Both threads at once crash it. So the

@@ -41,11 +41,21 @@ Medley comes set to German, then English, then Japanese, with German subtitles. 
 1. On the **Extensions** page, click the slider icon on the Medley card.
 2. Choose your languages and click **Save**.
 3. Open an anime, go to the **Online streaming** tab and select **Medley**.
-4. Click **Switch to dub** if you want a dub. Otherwise you get Japanese audio with subtitles.
+4. Pick a language from the menu next to **Medley**, or click **Switch to dub** to start in your 1st choice. Otherwise you get Japanese audio with subtitles.
 
 <img src="assets/preferences.png" width="400" alt="Medley preferences, set to French, English and Japanese as 1st, 2nd and 3rd dub choice and to French subtitles. Below each menu Seanime shows the default: German, English, Japanese, German.">
 
 The 2nd and 3rd choice can be **None**. **Automatic (most languages)** picks the stream with the most audio tracks. **Fast (first source with several languages)** takes the first one that has more than one, and is only there for the 1st choice.
+
+## Switch languages while watching
+
+The menu next to **Medley** above the player lists every language Medley found for the episode, dubs and Japanese alike. Pick one and the video carries on at the same spot. It makes no difference whether you are in dub or sub mode.
+
+Seanime remembers your pick and uses it for other anime too. If an episode doesn't have that language, it starts as usual.
+
+**More languages (headphones menu)** is a single stream with several audio tracks. It starts in Japanese, and you change the track with the headphones icon in the player.
+
+Medley spends about four seconds looking before an episode starts. A source that takes longer is missing from the menu, even if it has the episode.
 
 ## How Medley picks a language
 
@@ -61,7 +71,7 @@ Subtitles have one choice instead of three. Medley first looks for subtitles you
 
 One block is one series. English and Spanish were there for all of them, French, German and Portuguese for most. If your 1st choice is Polish or Ukrainian, expect to hear your 2nd choice most of the time.
 
-With German first, all 25 videos played, after 2.5 seconds on average and 7.2 seconds at most. For some languages no freely accessible source with dubs turned up at all: Catalan, Czech, Dutch, Hungarian, Turkish and the Nordic languages.
+With German first, all 25 videos played. That was version 0.20.0, before the language menu; since then an episode takes about four seconds to start. For some languages no freely accessible source with dubs turned up at all: Catalan, Czech, Dutch, Hungarian, Turkish and the Nordic languages.
 
 Measured on 23 December 2026. The numbers for subtitles and movies are in [Reference](#reference).
 
@@ -219,6 +229,6 @@ npm test
 
 ## Status and license
 
-This page describes version 0.20.1. Medley has not been tested on a device with Seanime Mobile yet.
+This page describes version 0.21.0. Medley has not been tested on a device with Seanime Mobile yet.
 
 Medley is made by Lampe. There is no license for the project as a whole yet.

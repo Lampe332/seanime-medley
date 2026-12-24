@@ -10,7 +10,7 @@ test('Name, eingebettetes Icon und eigenständige Laufzeit',()=>{
  assert.deepEqual(Buffer.from(new URL(m.icon).pathname.split(',')[1],'base64'),fs.readFileSync(__dirname+'/../assets/medley-160.png'))
  assert.doesNotMatch(m.payload,/localhost|127\.0\.0\.1|45262|tools\.preview/)
  assert.equal(Object.keys(require('../src/index.json')).length,45)
- assert.equal(provider().getSettings().episodeServers.join(','),'Auto')
+ assert.equal(provider().getSettings().episodeServers[0],'Auto')
 })
 test('Getrennte Aufrufe, Serien-ID, Dub und Sub',async()=>{
  const media={id:154_587,romajiTitle:'Sousou no Frieren',format:'TV',status:'FINISHED',episodeCount:28,startDate:{year:2023},isAdult:false}
@@ -614,4 +614,58 @@ test('KickAssAnime und AnimeSalt werden für jede Wunschsprache eigens gefragt',
   Promise.all(['es','en'].map(want=>resolveServer(${k},m,1,want,'x').then(x=>x.url.slice(-2)))).then(async found=>{await episodeList(${k},m,1,'es');return JSON.stringify([found,asked])})`)
   assert.deepEqual(JSON.parse(asked),[['es','en'],['es','en']])
  }
+})
+// Runs one call like Seanime: the first entry searches, the others only read.
+async function menu(dub,setup='',then=''){
+ const web=(url,options)=>options.signal?.aborted?Promise.reject(options.signal.reason):Promise.resolve({ok:true,status:200})
+ const kept=new Map(),store={get:k=>kept.get(k),set:(k,v)=>kept.set(k,v)}
+ const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:web.bind(null),$getUserPreference:name=>({audio:'de',audio2:'en',audio3:'ja',subs:'de'})[name]})
+ vm.runInContext(m.payload,box)
+ return vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null;
+ var stream=(k,name,sub,languages=[],voice=name)=>({k,sub,languages,voice,height:1080,bandwidth:1,ownSubtitles:true,headers:{},tracks:[],videoSources:[{url:'https://a.example/'+k+name,subtitles:[]}]})
+ var has={34:['de'],36:['en'],7:['es'],101:['ru']}
+ resolveOne=async(k,m,n,want)=>{
+  if(!m.dub){if(k===57){return stream(k,'ja',true)}throw Error('fehlt')}
+  if(k===57&&want==='auto'){return stream(k,'multi',false,['ja','ko'],'ja')}
+  if(has[k]?.includes(want)){return stream(k,want,false)}
+  throw Error('fehlt')
+ };${setup}
+ (async()=>{const p=new Provider(),names=[],ep={number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2026,${dub},1,false]),1])}
+  for(const place of p.getSettings().episodeServers){try{names.push((await p.findEpisodeServer(ep,place)).server)}catch{names.push('-')}}
+  ${then}
+  let other;try{other=p.findEpisodeServer({number:9,id:ep.id.replace('[1,','[2,')},'2').server}catch{other='-'}
+  return [names.filter(x=>x!=='-').join(),names.indexOf('-')===names.filter(x=>x!=='-').length,other].join('|')
+ })()`,box)
+}
+test('Der Player bekommt jede gefundene Sprache, im Dub-Modus zuerst die Wunschsprache',async()=>{
+ assert.equal(await menu(true),'German,English,Japanese,Russian,Spanish,More languages (headphones menu)|true|-')
+})
+test('Synchros stehen auch im Sub-Modus im Menü, Japanisch startet',async()=>{
+ assert.equal(await menu(false),'Japanese,German,English,Russian,Spanish,More languages (headphones menu)|true|-')
+})
+test('Fehlen alle Wunschsprachen, bleiben die anderen wählbar',async()=>{
+ assert.equal(await menu(true,"has={7:['es']};var before=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57){throw Error('fehlt')}return before(k,m,n,want)}"),'Spanish|true|-')
+})
+test('Höchstens 30 Anfragen laufen zugleich, die übrigen warten',async()=>{
+ let open=0,most=0
+ const web=async(url,options)=>{
+  if(options.signal?.aborted){throw options.signal.reason}
+  open++;most=Math.max(most,open)
+  for(let i=0;i<50;i++){await null}
+  open--
+  return {ok:true,status:200}
+ }
+ const box=vm.createContext({URL,console,$sleep:()=>{},fetch:web.bind(null)})
+ vm.runInContext(m.payload,box)
+ assert.equal(await vm.runInContext("nextCall(false);Promise.all(Array.from({length:80},(_,i)=>publicRequest('https://a.example/'+i))).then(all=>all.length)",box),80)
+ assert.equal(most,30)
+})
+test('Die nächste Folge fragt nur noch Quellen, die eine Sprache hatten',async()=>{
+ const seen=await menu(true,"var asked=[],plain=resolveOne;resolveOne=async(k,m,n,want)=>{asked.push(want+k);return plain(k,m,n,want)};var log=()=>asked.splice(0);",
+  `const first=log().length;await p.findEpisodeServer({number:2,id:ep.id.replace(/1]$/,'2]')},'Auto');const again=log();return [first>again.length+10,again.includes('ru101'),again.includes('it21')].join()`)
+ assert.equal(seen,'true,true,false')
+})
+test('Hat der japanische Stream mehrere Tonspuren, steht er auch als "More languages" im Menü',async()=>{
+ const setup="var asked=0,plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(want==='auto'){asked++}return m.dub?plain(k,m,n,want):k===57?stream(k,'ja',true,['ja','en','it']):null};"
+ assert.equal(await menu(true,setup,'return names.filter(x=>x!=="-").join()+asked'),'German,English,Japanese,Russian,Spanish,More languages (headphones menu)0')
 })
