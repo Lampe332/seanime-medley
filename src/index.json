@@ -134,7 +134,7 @@
   "id": "kickassanime",
   "version": "1.0.0",
   "language": "javascript",
-  "sha": "a9fad9f610c6f925dbbcbfbbab33f8d71dbbcedab481014ccc5ca04aff092dff",
+  "sha": "4f86351d3f2cd19081cdb1593c7f5227d79d3e658dbe91e199927b1b36b3b90a",
   "file": "kickassanime.js",
   "author": "Lampe",
   "uri": "https://kaa.al/"
@@ -278,7 +278,7 @@
   "id": "zhongwen",
   "version": "1.0.0",
   "language": "javascript",
-  "sha": "1934356703b90c2a862fbf9f9192197033fb46ef253f869ad4c4ccdd27ab28a0",
+  "sha": "4b05d053396eff674054e78b28584e61e7809a1bc609cb0b6af184e6cd6cb885",
   "file": "zhongwen.js",
   "author": "Lampe",
   "uri": "https://github.com/bangumi-data/bangumi-data"
@@ -404,7 +404,7 @@
   "id": "voiranimerip",
   "version": "1.0.0",
   "language": "javascript",
-  "sha": "ec713fc5489bef92a24d546c4ad189ce82e1ba036a51392fab47d536dbb0b5b4",
+  "sha": "3d82c7b15bc07fa2140f18604fce253a0308dcd3507bd45d146f04388cf992ea",
   "file": "voiranimerip.js",
   "author": "Lampe",
   "uri": "https://voiranime.rip/"

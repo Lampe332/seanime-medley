@@ -28,9 +28,7 @@ function chinese(text,media){
 async function chineseNames(media){
  const names=(media.synonyms||[]).filter(x=>/[\u4e00-\u9fff]/.test(x)&&!/[\u3040-\u30ff]/.test(x))
  try{
-  const query='query($i:Int){Media(id:$i){title{native} startDate{year month day}}}'
-  const {data}=await json('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({query,variables:{i:media.id}})})
-  const {title,startDate:start}=data.Media,day=Date.UTC(start.year,start.month-1,start.day||1)
+  const {title,startDate:start}=await aniMedia(media),day=Date.UTC(start.year,start.month-1,start.day||1)
   const months=new Set([-2,0,2].map(d=>new Date(day+d*86_400_000).toISOString().slice(0,7).replace('-','/')))
   const own=new Set([title.native,media.romajiTitle,media.englishTitle].map(norm).filter(Boolean)),base=stem(title.native)
   const load=months=>Promise.all(months.map(m=>json('https://cdn.jsdelivr.net/gh/bangumi-data/bangumi-data@master/data/items/'+m+'.json').catch(()=>[])))

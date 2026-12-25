@@ -32,7 +32,7 @@ test('Die Liste läuft über den Proxy von Seanime und trägt keine eigenen Head
  run(items+"var made=withVoices(['English',two],[['English',two]],['English'],'http:/api/v1/proxy')")
  assert.equal(run('JSON.stringify(made.headers)'),'{}')
  assert.match(run('made.videoSources[0].url'),/^data:application\/vnd\.apple\.mpegurl;charset=utf-8,.*#\.m3u8$/)
- assert.match(run('made.videoSources[0].subtitles[0].url'),/^http:\/api\/v1\/proxy\?url=https%3A%2F%2Fs\.example%2Fa\.vtt&headers=/)
+ assert.match(run('made.videoSources[0].subtitles[0].url'),/^http:\/\/127\.0\.0\.1:43211\/api\/v1\/proxy\?url=https%3A%2F%2Fs\.example%2Fa\.vtt&headers=/)
  assert.equal(run("read(made).filter(x=>!x.startsWith('#')).join()"),['big','small'].map(x=>'http:/api/v1/proxy?url='+encodeURIComponent('https://a.example/m/'+x+'.m3u8')+'&headers='+encodeURIComponent('{"Referer":"https://r.example/"}')).join())
  assert.ok(!run("read(made).join().includes('CLOSED-CAPTIONS')"))
  // Seanime would start Japanese if it found the name.

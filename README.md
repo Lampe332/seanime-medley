@@ -36,14 +36,14 @@ Medley is now on the **Extensions** page, under **Online streaming**.
 
 ## Set your languages first
 
-Medley comes set to German, then English, then Japanese, with German subtitles. If you want anything else, change that before you watch:
+Medley comes set to Japanese with German subtitles, then English. If you want anything else, change that before you watch:
 
 1. On the **Extensions** page, click the slider icon on the Medley card.
 2. Choose your languages and click **Save**.
 3. Open an anime, go to the **Online streaming** tab and select **Medley**.
-4. Click **Switch to dub** to start in your 1st choice. Otherwise you get Japanese audio with subtitles.
+4. Pick an episode. It starts in your 1st choice. Seanime's **Switch to dub** button makes no difference on a computer.
 
-<img src="assets/preferences.png" width="400" alt="Medley preferences, set to French, English and Japanese as 1st, 2nd and 3rd dub choice and to French subtitles. Below each menu Seanime shows the default: German, English, Japanese, German.">
+<img src="assets/preferences.png" width="400" alt="Medley preferences, set to French, English and Japanese as 1st, 2nd and 3rd choice and to French subtitles. Below each menu Seanime shows the default.">
 
 The 2nd and 3rd choice can be **None**. **Automatic (most languages)** picks the stream with the most audio tracks. **Fast (first source with several languages)** takes the first one that has more than one, and is only there for the 1st choice.
 
@@ -51,23 +51,31 @@ The 2nd and 3rd choice can be **None**. **Automatic (most languages)** picks the
 
 Click the headphones icon at the bottom right of the player and pick a language. The picture keeps running, only the sound changes. The list holds every language that fits the running video.
 
-The film button next to it lists every language Medley found for the episode, with the source and the resolution. A pick there loads that stream and carries on at the same spot. Use it for a language the headphones icon does not show. It makes no difference whether you are in dub or sub mode, and Seanime remembers this pick for other anime too.
+The film button next to it lists every language Medley found for the episode, with the source and the resolution. A pick there loads that stream and carries on at the same spot. Use it for a language the headphones icon does not show. The pick stays for the next episodes. With Medley Player it only counts for that show, without it Seanime uses it for other anime too.
 
 The headphones list needs Seanime on its standard port 43211, without a server password and without the strict security mode. Otherwise only the film button lists all languages, and a video with several audio tracks starts in Japanese.
 
-### Optional: Medley Player
+### Recommended on a computer: Medley Player
 
-Medley works without it. This small add-on puts everything into one menu behind the headphones icon and removes the menu next to **Medley** that has nothing left to choose. It also starts the right audio track where the headphones list above is not available, and it helps with a few videos that have no sound in their first seconds. Install it the same way as Medley, with this address, and click **Grant** on the **Extensions** page:
+Medley works without it, but with this small add-on episodes start sooner. Your 1st choice starts as soon as one source has it, and the other languages turn up in the menu while you watch. All languages are behind the headphones icon, the resolutions behind the film icon.
+
+It also fixes shows with hundreds of episodes. Seanime asks every plugin about every row of the episode list, so One Piece froze for up to 30 seconds. Medley Player asks once for all rows.
+
+Install it the same way as Medley, with this address, and click **Grant** on the **Extensions** page:
 
 ```
 https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
 ```
 
+Seanime shows you three permissions first: controlling the player, talking to your own Seanime about streams, and running a script in the app. The script is the fix for long lists. It is a few fixed lines in [medley-player.js](player/medley-player.js) and loads nothing from the internet.
+
 ### On your phone
 
 The same file works in Seanime Mobile 4.5.0 or newer, you don't need the add-on there. Open the player settings and tap **Quality** to pick a language. **Several languages, see Audio** is one video with several audio tracks. Its languages are in the window for subtitles and audio.
 
-Medley spends about four seconds looking before an episode starts. A source that takes longer is missing from the menu, even if it has the episode.
+The switch for Sub and Dub still counts there. Sub is Japanese with subtitles, Dub is the first of your choices that isn't Japanese.
+
+On the phone, and on a computer without Medley Player, Medley spends about four seconds looking before an episode starts. A source that takes longer is missing from the menu, even if it has the episode.
 
 ## How Medley picks a language
 
@@ -100,7 +108,7 @@ Either there is no dub of it, or none of the 45 sources has it. New episodes are
 ### Nothing loads. What can I do?
 
 - If you changed your languages while the anime was open, click **Cache > Empty stream cache** there.
-- "No source has this episode in your languages" means that none of your choices was found. Add a 2nd or 3rd choice, or click **Switch to subs**.
+- "No source has this episode in your languages" means that none of your choices was found. Add a 2nd or 3rd choice.
 - If a source hangs, Medley drops it after a few seconds and asks the others. A source that hangs without a result is left out for ten minutes for that series, so a second try skips it.
 - If the **Online streaming** tab is missing, turn it on under **Settings > Online Streaming**.
 
@@ -241,6 +249,6 @@ npm test
 
 ## Status and license
 
-This page describes version 0.22.0. On a Pixel Tablet with Seanime Mobile it was tested with a handful of shows, not with the full list.
+This page describes version 0.24.2 and Medley Player 2.3.0. On a Pixel Tablet with Seanime Mobile it was tested with a handful of shows, not with the full list.
 
 Medley is made by Lampe and licensed under the [GPL-3.0](LICENSE). The eight adapters by other authors listed above keep their MIT license.

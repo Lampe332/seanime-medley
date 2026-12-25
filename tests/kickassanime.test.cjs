@@ -96,3 +96,11 @@ test('Short dub list is filled up, extras behind the known length are dropped',a
  assert.equal((await site.findEpisodes('show/en-US/2/exact/en/')).length,1)
  assert.equal((await site.findEpisodes('show/ja-JP/2///')).length,3)
 })
+
+test('A long list needs one request, the page of an episode is opened to play it',async()=>{
+ const {site,calls}=make(address=>{const n=Number(/ep=(\d+)/.exec(address)?.[1]||1),page=n>2?2:1;return {current_page:page,pages:[{number:1,eps:[1,2]},{number:2,eps:[3,4,4.5]}],result:page>1?[ep(3),ep(4)]:[ep(1),ep(2)]}})
+ const list=copy(await site.findEpisodes('show/en-US/4'))
+ assert.deepEqual(list.map(x=>x.number),[1,2,3,4]);assert.equal(calls.length,1)
+ await site.findEpisodeServer(list[3],'VidStreaming').catch(()=>null)
+ assert.match(calls[1],/episodes\?ep=4&lang=en-US/);assert.match(calls[2],new RegExp('episode/ep-'+ep(4).episode_string+'-'+ep(4).slug))
+})

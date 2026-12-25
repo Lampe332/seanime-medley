@@ -26,8 +26,8 @@ test('Kein fremder Server und keine abweichende Folgennummer',async()=>{
  await assert.rejects(provider().findEpisodeServer({id:'["123",1]',number:2},'Auto'))
  await assert.rejects(provider().findEpisodeServer({id:'["123",1]',number:1},'Fremd'))
 })
-function sandbox(audio,raw){
- const box=vm.createContext({URL,console,$getUserPreference:()=>audio,fetch:async()=>({ok:true,text:async()=>raw})})
+function sandbox(audio,raw,subs=audio){
+ const box=vm.createContext({URL,console,$getUserPreference:name=>name==='subs'?subs:audio,fetch:async()=>({ok:true,text:async()=>raw})})
  vm.runInContext(m.payload,box)
  return code=>vm.runInContext(code,box)
 }
@@ -199,7 +199,7 @@ test('Untertitel richten sich nach der ersten Wunschsprache',()=>{
 test('Sub nimmt umschaltbare deutsche Untertitel vor eingebrannten und die vor fremden',async()=>{
  const id="JSON.stringify([JSON.stringify([1,'A','',1,2024,false,1,false]),1])"
  for(const [own,alive,expected] of [[true,[57,34],57],[false,[57,34],34],[false,[57],57]]){
-  const result=await sandbox('de',master)(`resolveOne=async k=>{if(!${JSON.stringify(alive)}.includes(k))throw Error('offline');return {k,ownSubtitles:k===57&&${own},languages:['ja'],height:1080,bandwidth:1,headers:{},videoSources:[k]}}
+  const result=await sandbox('ja',master,'de')(`resolveOne=async k=>{if(!${JSON.stringify(alive)}.includes(k))throw Error('offline');return {k,ownSubtitles:k===57&&${own},languages:['ja'],height:1080,bandwidth:1,headers:{},videoSources:[k]}}
   new Provider().findEpisodeServer({number:1,id:${id}},'Auto')`)
   assert.equal(result.videoSources[0],expected)
  }
@@ -214,7 +214,7 @@ test('Samehadaku listet nur eigene Folgen und kommt nur bei indonesischen Untert
  assert.equal(sandbox('de',master)("groups({dub:false}).flat().includes(102)"),false)
 })
 test('Ohne passende Untertitel endet die Suche nach den dafür zuständigen Quellen',async()=>{
- const run=sandbox('id',master)
+ const run=sandbox('ja',master,'id')
  await run(`var asked=[]
  resolveOne=async k=>{asked.push(k);if(k!==57)throw Error('offline');return {k,ownSubtitles:false,languages:['ja'],height:1080,bandwidth:1,headers:{},videoSources:[k]}}
  new Provider().findEpisodeServer({number:1,id:JSON.stringify([JSON.stringify([1,'A','',1,2024,false,1,false]),1])},'Auto')`)
@@ -573,6 +573,8 @@ test('AniWorld: VidMoly wird nur unter 720p verglichen und kostet höchstens zwe
  assert.equal((await pick(720,second(2160)))[0],'VOE 1')
  assert.equal((await pick(480,second(1080)))[0],'VidMoly 2')
  assert.equal((await pick(480,second(360)))[0],'VOE 2')
+ // Its servers are slow, 576p instead of 480p is not worth that.
+ assert.equal((await pick(480,second(576)))[0],'VOE 2')
  // Movies ask both at once, the better one still wins.
  assert.equal((await pick(480,second(688),'MOVIE'))[0],'VidMoly 2')
  assert.equal((await pick(720,second(1080),'MOVIE'))[0],'VOE 2')
@@ -632,7 +634,7 @@ test('KickAssAnime und AnimeSalt werden für jede Wunschsprache eigens gefragt',
 async function menu(dub,setup='',then=''){
  const web=(url,options)=>options.signal?.aborted?Promise.reject(options.signal.reason):Promise.resolve({ok:true,status:200})
  const kept=new Map(),store={get:k=>kept.get(k),set:(k,v)=>kept.set(k,v)}
- const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:web.bind(null),$getUserPreference:name=>({audio:'de',audio2:'en',audio3:'ja',subs:'de'})[name]})
+ const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:web.bind(null),$getUserPreference:name=>({audio:dub?'de':'ja',audio2:dub?'en':'de',audio3:dub?'ja':'en',subs:'de'})[name]})
  vm.runInContext(m.payload,box)
  return vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null;
  var stream=(k,name,sub,languages=[],voice=name)=>({k,sub,languages,order:languages,want:sub?'ja':name,voice,height:1080,bandwidth:1,ownSubtitles:true,headers:{},tracks:[],videoSources:[{url:'https://a.example/'+k+name,subtitles:[]}]})
@@ -686,38 +688,6 @@ test('Sprachen, die nur in einem Stream mit mehreren Tonspuren stecken, stehen e
 test('Im Player stehen Sprache, Quelle und Auflösung, alle unter demselben Server',async()=>{
  const seen=await menu(true,'','const a=await p.findEpisodeServer(ep,"Auto"),b=p.findEpisodeServer(ep,"2");return [a.server===b.server,a.videoSources[0].quality,a.videoSources[0].label,b.videoSources[0].quality].join()')
  assert.equal(seen,'true,German,AniWorld · 1080p,English')
-})
-test('Das Player-Plugin ändert nur bei Medley etwas und stellt die gewählte Tonspur ein',async()=>{
- const player=require('../medley-player.json'),written=[];let changed,menus=[]
- assert.deepEqual(player.plugin,{version:'1',permissions:{scopes:['playback']}})
- const dom={onReady:f=>{dom.ready=f},createElement:async()=>({setInnerHTML:x=>written.push(x)}),query:async at=>menus.slice(at.includes(' + ')?1:0,at.includes(' + ')?2:1),observe:(at,f)=>{changed=f}}
- const show=async(...names)=>{menus=names.map(name=>({innerHTML:'<span>'+name+'</span>'}));changed([]);await new Promise(setImmediate)}
- const heard={},set=[];let playbackId=''
- const videoCore={addEventListener:(name,f)=>{heard[name]=f},setAudioTrack:n=>{set.push(n)}}
- const box=vm.createContext({$ui:{register:f=>f({dom,videoCore})}})
- vm.runInContext(player.payload+';init()',box)
- await dom.ready()
- const now=()=>(written.at(-1).includes('"Audio"')?'audio ':'')+(written.at(-1).includes('{display:none}\n')||/^\.UI-BasicField[^{]*\{display:none\}/.test(written.at(-1))?'hidden':'')
- await show('AniToast','VOE');assert.equal(written.at(-1),'')
- // The languages of an older Medley are only above the player.
- await show('Medley','German');assert.equal(written.at(-1),'')
- await show('Medley');assert.equal(now(),'hidden')
- await show('Medley','Japanese only');assert.equal(now(),'hidden')
- await show('Medley','Languages: in the player');assert.equal(now(),'audio hidden')
- const count=written.length;await show('Medley','Languages: in the player');assert.equal(written.length,count)
- await show('AniToast','VOE');assert.equal(written.at(-1),'')
- // After a reload the page has nothing left and gets the style again.
- await show('Medley','Languages: bottom right in the player');assert.equal(now(),'audio hidden')
- await show('Medley','Languages: in the player');await dom.ready()
- assert.equal(now(),'audio hidden');assert.equal(written.length,count+3)
- // Seanime's own choice is corrected, but never without end.
- playbackId='http://127.0.0.1/api/v1/proxy?url='+encodeURIComponent('https://a.example/x#audio2.m3u8')+'&headers=%7B%7D'
- heard['video-loaded']({playbackId});heard['video-can-play']({playbackId});heard['video-audio-track']({playbackId,trackNumber:0});heard['video-audio-track']({playbackId,trackNumber:2})
- assert.deepEqual(set,[2,2])
- for(let i=0;i<20;i++){heard['video-audio-track']({playbackId,trackNumber:0})}
- assert.equal(set.length,8)
- playbackId='https://a.example/x.m3u8';heard['video-can-play']({playbackId})
- assert.equal(set.length,8)
 })
 test('MP4 nach HLS: die Adresse lässt den Player die Art des Videos neu prüfen',async()=>{
  const seen=await menu(true,"var plain=resolveOne;resolveOne=async(k,m,n,want)=>{const item=await plain(k,m,n,want);item.videoSources[0]={...item.videoSources[0],type:k===101?'mp4':'m3u8',url:'https://a.example/'+k+(k===101?'.mp4':k===36?'/stream':'.m3u8')};return item};",
@@ -818,6 +788,7 @@ test('Auf Japanisch, Englisch und Deutsch wartet der Start etwas länger, auf an
   box.$sleep=ms=>{box.now+=ms;for(const job of due.filter(({at})=>at<=box.now)){due.splice(due.indexOf(job),1);job.give()}}
   box.after=(ms,value)=>ms?new Promise(resolve=>{due.push({at:box.start+ms,give:()=>resolve(value)})}):Promise.resolve(value)
   box.delays=delays
+  box.$getUserPreference=name=>({audio:'ja',audio2:'de',audio3:'en',subs:'de'})[name]
   await vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null;
    resolveOne=async(k,m,n,want)=>{
     const code=m.dub?{36:'en',34:'de',7:'es'}[k]:k===57&&'ja'

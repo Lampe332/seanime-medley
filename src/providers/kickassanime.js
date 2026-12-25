@@ -94,7 +94,8 @@ class Provider{
   const [slug,language,length,exact,want,fill]=id.split('/'),count=Number(length)
   const load=async code=>{
    const first=await listPage(slug,code,'')
-   const others=await Promise.all((first.pages||[]).filter(page=>page.number!==first.current_page).map(page=>listPage(slug,code,'&page='+page.number)))
+   // The first answer names the episodes of every page. A page is only opened to play one of them.
+   const others=await Promise.all((first.pages||[]).filter(page=>page.number!==first.current_page).map(page=>page.eps?{result:page.eps.map(n=>({episode_number:n,episode_string:String(n),slug:''}))}:listPage(slug,code,'&page='+page.number)))
    return numbered([first,...others].flatMap(page=>page.result||[]),count,exact)
     .map(entry=>({number:entry.number,id:[slug,code,entry.episode_string,entry.slug,want].join('/')}))
   }
@@ -105,7 +106,9 @@ class Provider{
   return [...list,...(await load(original[0])).filter(entry=>!known.has(entry.number))]
  }
  async findEpisodeServer(episode,server){
-  const [slug,language,text,key,want]=episode.id.split('/'),first=language===original[0]&&want
+  const [slug,language,number,known,want]=episode.id.split('/'),first=language===original[0]&&want
+  const listed=known?null:(await show(slug+'/episodes?ep='+number+'&lang='+language)).result.find(entry=>entry.episode_number===Number(number))
+  const text=listed?.episode_string||number,key=listed?.slug||known
   let video=await openEpisode(slug+'/episode/ep-'+text+'-'+key,first)
   // Some versions are listed without a server. English comes next, then the Japanese entry if it names a dub track.
   for(const code of want&&!first?[english,original[0]]:[]){

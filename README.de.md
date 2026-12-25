@@ -36,14 +36,14 @@ Medley steht jetzt auf der Seite **Extensions** unter **Online streaming**.
 
 ## Sprachen einstellen und losschauen
 
-Ab Werk sucht Medley Deutsch, dann Englisch, dann Japanisch, dazu deutsche Untertitel. Passt das für dich, fang bei Schritt 3 an.
+Ab Werk startet Medley auf Japanisch mit deutschen Untertiteln, danach kommt Englisch. Willst du Deutsch hören, stell das zuerst um:
 
 1. Klicke auf der Seite **Extensions** in der Medley-Karte auf das Regler-Symbol.
 2. Wähle deine Sprachen und klicke auf **Save**.
 3. Öffne einen Anime, geh auf den Reiter **Online streaming** und wähle **Medley**.
-4. Klicke auf **Switch to dub**, dann startet deine 1. Wahl. Sonst bekommst du japanischen Ton mit Untertiteln.
+4. Wähle eine Folge. Sie startet in deiner 1. Wahl. Der Knopf **Switch to dub** von Seanime ändert daran am PC nichts.
 
-<img src="assets/settings.png" width="576" alt="Einstellungen von Medley ab Werk: Dub language 1st choice German, 2nd choice English, 3rd choice Japanese, Subtitle language (sub mode) German">
+<img src="assets/settings.png" width="576" alt="Einstellungen von Medley ab Werk: Language 1st choice Japanese, 2nd choice English, 3rd choice Japanese, Subtitle language German">
 
 Die 2. und 3. Wahl darf **None** sein. **Automatic (most languages)** nimmt den Stream mit den meisten Tonspuren. **Fast (first source with several languages)** nimmt den ersten mit mehr als einer und steht nur bei der 1. Wahl.
 
@@ -51,23 +51,31 @@ Die 2. und 3. Wahl darf **None** sein. **Automatic (most languages)** nimmt den 
 
 Klicke unten rechts im Player auf das Kopfhörer-Symbol und wähle eine Sprache. Das Bild läuft weiter, nur der Ton wechselt. In der Liste steht jede Sprache, die zum laufenden Video passt.
 
-Das Film-Symbol daneben zeigt jede Sprache, die Medley für die Folge gefunden hat, mit Quelle und Auflösung. Eine Auswahl dort lädt diesen Stream und macht an derselben Stelle weiter. Nimm es für eine Sprache, die beim Kopfhörer-Symbol fehlt. Ob du im Dub- oder im Sub-Modus bist, spielt keine Rolle. Seanime merkt sich diese Wahl auch für andere Anime.
+Das Film-Symbol daneben zeigt jede Sprache, die Medley für die Folge gefunden hat, mit Quelle und Auflösung. Eine Auswahl dort lädt diesen Stream und macht an derselben Stelle weiter. Nimm es für eine Sprache, die beim Kopfhörer-Symbol fehlt. Die Auswahl bleibt für die nächsten Folgen. Mit Medley Player gilt sie nur für diese Serie, ohne ihn nimmt Seanime sie auch für andere Anime.
 
 Die Liste beim Kopfhörer-Symbol braucht Seanime auf dem üblichen Port 43211, ohne Server-Passwort und ohne den strengen Sicherheitsmodus. Sonst zeigt nur das Film-Symbol alle Sprachen, und ein Video mit mehreren Tonspuren startet auf Japanisch.
 
-### Freiwillig: Medley Player
+### Am PC empfohlen: Medley Player
 
-Medley läuft auch ohne ihn. Der kleine Zusatz packt alles in ein Menü hinter dem Kopfhörer-Symbol und nimmt das Feld neben **Medley** weg, in dem es nichts mehr zu wählen gibt. Er startet die richtige Tonspur auch dort, wo die Liste von oben nicht geht, und hilft bei ein paar Videos, denen in den ersten Sekunden der Ton fehlt. Installiere ihn wie Medley, nur mit dieser Adresse, und klicke danach auf der Seite **Extensions** auf **Grant**:
+Medley läuft auch ohne ihn, mit diesem kleinen Zusatz starten die Folgen aber früher. Deine 1. Wahl startet, sobald eine Quelle sie hat. Die anderen Sprachen kommen ins Menü, während du schaust. Alle Sprachen stehen hinter dem Kopfhörer-Symbol, die Auflösungen hinter dem Film-Symbol.
+
+Er hilft auch bei Serien mit Hunderten Folgen. Seanime fragt jedes Plugin nach jeder Zeile der Folgenliste, One Piece fror dadurch bis zu 30 Sekunden ein. Medley Player fragt einmal für alle Zeilen.
+
+Installiere ihn wie Medley, nur mit dieser Adresse, und klicke danach auf der Seite **Extensions** auf **Grant**:
 
 ```
 https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
 ```
 
+Seanime zeigt dir vorher drei Erlaubnisse: den Player steuern, dein eigenes Seanime nach Streams fragen und ein Skript in der App ausführen. Das Skript behebt das Einfrieren bei langen Listen. Es sind ein paar feste Zeilen in [medley-player.js](player/medley-player.js), aus dem Internet lädt es nichts nach.
+
 ### Auf dem Handy
 
 Dieselbe Datei läuft in Seanime Mobile ab Version 4.5.0, den Zusatz brauchst du dort nicht. Öffne die Einstellungen im Player und tippe auf **Qualität**, um eine Sprache zu wählen. **Several languages, see Audio** ist ein Video mit mehreren Tonspuren. Seine Sprachen stehen im Fenster für Untertitel und Ton.
 
-Medley sucht etwa vier Sekunden, bevor eine Folge startet. Braucht eine Quelle länger, fehlt ihre Sprache im Menü, auch wenn es die Folge dort gibt.
+Der Schalter für Sub und Dub zählt dort weiterhin. Sub ist Japanisch mit Untertiteln, Dub ist die erste deiner Sprachen, die nicht Japanisch ist.
+
+Auf dem Handy, und am PC ohne Medley Player, sucht Medley etwa vier Sekunden, bevor eine Folge startet. Braucht eine Quelle länger, fehlt ihre Sprache im Menü, auch wenn es die Folge dort gibt.
 
 ## So wählt Medley die Sprache
 
@@ -100,7 +108,7 @@ Entweder gibt es keine Synchro davon, oder keine der 45 Quellen hat sie. Am häu
 ### Es lädt nichts. Was kann ich tun?
 
 - War der Anime beim Umstellen der Sprachen schon offen, klicke dort auf **Cache > Empty stream cache**.
-- „No source has this episode in your languages“ heißt, dass keine deiner Sprachen gefunden wurde. Stell eine 2. oder 3. Wahl ein oder klicke auf **Switch to subs**.
+- „No source has this episode in your languages“ heißt, dass keine deiner Sprachen gefunden wurde. Stell eine 2. oder 3. Wahl ein.
 - Hängt eine Quelle, bricht Medley sie nach wenigen Sekunden ab und fragt die anderen. Eine Quelle, die ohne Ergebnis hängt, bleibt bei dieser Serie zehn Minuten außen vor, ein zweiter Versuch überspringt sie also.
 - Fehlt der Reiter **Online streaming**, schalte ihn unter **Settings > Online Streaming** ein.
 
@@ -241,6 +249,6 @@ In `src/providers` liegt eine Datei je Quelle.
 
 ## Stand und Lizenz
 
-Diese Seite beschreibt Version 0.22.0. Auf einem Pixel Tablet mit Seanime Mobile wurde Medley mit einer Handvoll Serien getestet, nicht mit der ganzen Liste.
+Diese Seite beschreibt Version 0.24.2 und Medley Player 2.3.0. Auf einem Pixel Tablet mit Seanime Mobile wurde Medley mit einer Handvoll Serien getestet, nicht mit der ganzen Liste.
 
 Medley ist von Lampe und steht unter der [GPL-3.0](LICENSE). Die acht oben genannten Adapter anderer Autoren behalten ihre MIT-Lizenz.

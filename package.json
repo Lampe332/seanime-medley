@@ -1,6 +1,6 @@
 {
   "name": "seanime-medley",
-  "version": "0.22.0",
+  "version": "0.24.2",
   "private": true,
   "scripts": {
     "build": "node build.cjs",

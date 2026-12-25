@@ -65,8 +65,11 @@ async function runClock(){
     const now=Date.now(),blocked=now-last>1000?now-last:0
     last=now
     for(const item of timer.waiting){
-      // A source that sleeps on its own stops everything, answers included.
-      item.until+=blocked
+      // A source that sleeps on its own stops everything, answers included. On a computer that is busy
+      // with something else this happens all the time, so the extra time has an end.
+      const spare=item.spare??3000,extra=Math.min(blocked,spare)
+      item.spare=spare-extra
+      item.until+=extra
       if(now>item.until){timer.waiting.delete(item);item.expire()}
     }
     if(!timer.waiting.size){break}
@@ -232,4 +235,65 @@ async function searchKaa(address,cfg){
     if(!mobile.until){$store.set(key,Date.now()+30_000)}
     throw error
   }
+}
+
+// Sources report every step. Seanime writes each line to its log and hands it on, nobody reads it.
+const quiet={log(){},info(){},warn(){},error(){},debug(){}}
+
+// Everything Medley wants to know from AniList about a show, in one request that all of it shares.
+const aniQuery='id idMal format countryOfOrigin episodes nextAiringEpisode{episode airingAt} title{native} startDate{year month day} relations{edges{relationType node{type relations{edges{relationType node{id type format episodes title{romaji english} startDate{year month day}}}}}}}'
+const aniOpen={call:-1,jobs:new Map()}
+const aniIds={}
+async function aniMedia({id,idMal}){
+  id=id||aniIds[idMal]
+  // Requests of an earlier call never answer, see limited().
+  if(aniOpen.call!==timer.call){aniOpen.call=timer.call;aniOpen.jobs=new Map()}
+  const {jobs}=aniOpen,name=id?String(id):'m'+idMal
+  if(!jobs.has(name)){jobs.set(name,askAniList(id,idMal,name))}
+  try{return await jobs.get(name)}
+  finally{if(!ownTimer){jobs.delete(name)}}
+}
+async function askAniList(id,idMal,name){
+  const store=typeof $store==='undefined'?null:$store,key='klangspur:anilist:'+(id?id%64:'m'+idMal%64),old=store?.get(key)
+  if(old&&old.name===name&&old.until>Date.now()){return JSON.parse(old.data)}
+  // AniList allows few requests. After a failure everybody does without it for a minute.
+  if(store?.get('klangspur:anilist:retry')>Date.now()){throw new Error('AniList temporarily unavailable')}
+  const query='{Media('+(id?'id:'+Number(id):'idMal:'+Number(idMal))+',type:ANIME){'+aniQuery+'}}'
+  let res
+  try{
+    res=await limited('https://graphql.anilist.co',{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify({query}),timeout:4,noCloudflareBypass:true,credentials:'omit'})
+    if(!res.ok){throw new Error('HTTP '+res.status+' AniList')}
+  }catch(error){
+    // A request that Medley itself cut short says nothing about AniList.
+    if(!mobile.until){store?.set('klangspur:anilist:retry',Date.now()+60_000)}
+    throw error
+  }
+  const media=JSON.parse(await res.text()).data.Media
+  const data={...media,relations:undefined,family:aniFamily(media)}
+  store?.set(key,{name,until:Date.now()+6*3_600_000,data:JSON.stringify(data)})
+  return data
+}
+// The series and extra episodes made from the same book, by date. Only extra episodes need them.
+function aniFamily(media){
+  if(!/^(?:OVA|ONA|SPECIAL)$/.test(media.format)){return []}
+  const found=new Map()
+  for(const {relationType,node} of media.relations?.edges||[]){
+    if(node.type!=='MANGA'||!/^(?:ADAPTATION|SOURCE)$/.test(relationType)){continue}
+    for(const {relationType:kind,node:show} of node.relations?.edges||[]){
+      const {year,month,day}=show.startDate||{}
+      if(kind==='ADAPTATION'&&show.type==='ANIME'&&/^(?:TV|OVA|ONA|SPECIAL)$/.test(show.format)&&year&&month){
+        found.set(show.id,{id:show.id,format:show.format,episodes:show.episodes||0,year,date:year*10_000+month*100+(day||0),titles:[show.title.romaji,show.title.english].filter(Boolean)})
+      }
+    }
+  }
+  return [...found.values()].sort((a,b)=>a.date-b.date)
+}
+// Episodes that are already out, 0 if AniList does not say.
+async function aniCount(show){
+  try{
+    const {episodes,nextAiringEpisode:next}=await aniMedia(show)
+    // The answer is some hours old, the next episode may be out by now.
+    const out=next?next.episode-(next.airingAt*1000<Date.now()?0:1):0
+    return out||episodes||0
+  }catch{return 0}
 }

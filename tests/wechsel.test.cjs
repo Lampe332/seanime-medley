@@ -1,9 +1,9 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const load=()=>{
  const heard={},jumps=[],clocks=new Set()
- const videoCore={addEventListener:(name,f)=>{heard[name]=f},setAudioTrack(){},seekTo:t=>{jumps.push(t)}}
- const dom={onReady(){},observe(){}}
- const box=vm.createContext({$ui:{register:f=>f({dom,videoCore,setTimeout:f=>{clocks.add(f);return ()=>clocks.delete(f)}})}})
+ const videoCore={addEventListener:(name,f)=>{heard[name]=f},setAudioTrack(){},seekTo:t=>{jumps.push(t)},getCurrentPlaybackInfo(){}}
+ const dom={onReady(){},onMainTabReady(){},observe:()=>[()=>{}],query:async()=>[],createElement:async()=>({id:'pe-medley',setInnerHTML(){},remove(){}})}
+ const box=vm.createContext({$ui:{register:f=>f({dom,videoCore,setInterval(){},screen:{onNavigate(){},loadCurrent(){}},fetch:()=>new Promise(()=>{}),setTimeout:f=>{clocks.add(f);return ()=>clocks.delete(f)}})}})
  vm.runInContext(require('../medley-player.json').payload+';init()',box)
  // Seanime hands over the start position as an object around the number.
  const open=(id,start,{episode=9,provider='klangspur'}={})=>heard['video-loaded']({playbackId:id,clientId:'a',state:{playbackInfo:{initialState:start&&{...start,currentTime:new Number(start.currentTime)},onlinestreamParams:{mediaId:1,episodeNumber:episode,provider}}}})

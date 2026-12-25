@@ -4,7 +4,7 @@ const m=require('../klangspur.json')
 function app(dub,setup='',native=false){
  const kept=new Map(),store={get:k=>kept.get(k),set:(k,v)=>{kept.set(k,v)}}
  const web=async(url,options)=>{if(options.signal?.aborted){throw options.signal.reason}return {ok:true,status:200,url,headers:{},text:async()=>'{}'}}
- const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:native?web.bind(null):web,$getUserPreference:name=>({audio:'de',audio2:'en',audio3:'ja',subs:'de'})[name]})
+ const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:native?web.bind(null):web,$getUserPreference:name=>({audio:dub?'de':'ja',audio2:dub?'en':'de',audio3:dub?'ja':'en',subs:'de'})[name]})
  vm.runInContext(m.payload,box)
  vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null
  var stream=(k,name,sub,order=[],height=1080)=>({k,sub,languages:order,order,want:sub?'ja':name,voice:name,height,bandwidth:1,ownSubtitles:sub,headers:{Referer:'https://r'+k+'.example/'},tracks:order.length?[{url:'https://a.example/de.vtt',language:'German'}]:[],videoSources:[{url:'https://a.example/'+k+name+'.m3u8',type:'m3u8',quality:'1080p',subtitles:[]}]})
@@ -70,4 +70,11 @@ test('PC: das Menü bleibt, wie es war',async()=>{
   'Languages: in the player | https://r57.example/ | https://a.example/57multi.m3u8#audio2.m3u8 | Korean | KickAssAnime · 1080p',
   'Languages: in the player | https://r7.example/ | https://a.example/7es.m3u8 | Spanish | AnimeAV1 · 1080p'
  ])
+})
+test('App: der Schalter für Sub und Dub bleibt, Dub ist nie die Untertitelfassung',async()=>{
+ const run=app(true,"$getUserPreference=name=>({audio:'ja',audio2:'en',audio3:'ja',subs:'de'})[name]")
+ assert.equal(run('new Provider().getSettings().supportsDub'),true)
+ assert.equal(qualities(JSON.parse(await run("open('Auto').then(JSON.stringify)")))[0],'English')
+ assert.deepEqual(JSON.parse(run('JSON.stringify([wishes({dub:false}),wishes({dub:true}),chosen({dub:false}).dub])')),[['ja'],['en','ja'],false])
+ assert.equal(app(true,'',true)('new Provider().getSettings().supportsDub'),false)
 })

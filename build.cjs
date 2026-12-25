@@ -23,6 +23,10 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
   const solver='"http://127.0.0.1:8191/v1"'
   if(!s.includes(solver)){throw Error('Anikoto solver setting changed')}
   s=s.replaceAll(solver,'""')
+  // All of Medley asks AniList once per show.
+  const from=s.indexOf('private async alCount(key: string)'),to=s.indexOf('private async mpHas(',from)
+  if(from<0||to<from||!s.slice(from,to).includes('graphql.anilist.co')||s.split('graphql.anilist.co').length!==2){throw Error('Anikoto episode count changed')}
+  s=s.slice(0,from)+'private async alCount(key: string): Promise<number> { return aniCount(key[0] === "m" ? { idMal: Number(key.slice(1)) } : { id: Number(key) }) }\n\n    '+s.slice(to)
  }
  if(i===21){
   // One search per name: six other names are enough, as the site knows the main ones.
@@ -50,7 +54,7 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
  if(live[i].language==='typescript'){s=ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2020,removeComments:false,module:ts.ModuleKind.None}}).outputText}
  source+='\n// '+live[i].id+' '+live[i].version+' '+live[i].uri+'\n'
  if(fs.existsSync(__dirname+'/src/providers/LICENSE-'+i+'.txt')){source+='/*'+read('src/providers/LICENSE-'+i+'.txt')+'*/\n'}
- source+='sources['+i+']=((fetch)=>{\n'+s+'\nreturn Provider;})('+(i===20?'(u,o)=>publicRequest(u,{...o,timeout:5})':'publicRequest')+');\n'
+ source+='sources['+i+']=((fetch,console)=>{\n'+s+'\nreturn Provider;})('+(i===20?'(u,o)=>publicRequest(u,{...o,timeout:5})':'publicRequest')+',quiet);\n'
 }
 source+=read('src/library.js')+read('src/provider.js')
 new Function(source)

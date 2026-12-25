@@ -4,18 +4,32 @@
   "type": "plugin",
   "language": "javascript",
   "lang": "multi",
-  "version": "1.0.0",
+  "version": "2.3.0",
   "author": "Lampe",
-  "description": "Puts Medley's languages behind a headphones button in the player and switches to the one you pick.",
+  "description": "Starts Medley's episodes in your first choice and gets the other languages while you watch. Headphones for the languages, film button for the quality.",
   "plugin": {
     "version": "1",
     "permissions": {
       "scopes": [
         "playback"
-      ]
+      ],
+      "allow": {
+        "networkAccess": {
+          "allowedDomains": [
+            "http://127.0.0.1:43211/api/v1/onlinestream/"
+          ],
+          "reasoning": "Asks Seanime on this computer for the other languages and the next episode. Nothing goes to the internet."
+        },
+        "unsafeFlags": [
+          {
+            "flag": "dom-script-manipulation",
+            "reason": "Shows with hundreds of episodes freeze Seanime, because every row of the list asks every plugin the same question. A few fixed lines merge these into one. Nothing is loaded from elsewhere."
+          }
+        ]
+      }
     }
   },
-  "notes": "Needs Medley 0.22.0 or newer. The playback permission is only used to switch the audio track.",
+  "notes": "Needs Medley 0.24.2 or newer. The playback permission switches the audio track. The network permission only covers Seanime on this computer, that is how the other languages and the next episode are loaded in the background. The script permission is for long lists: it keeps Seanime from standing still with shows like One Piece.",
   "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json",
   "website": "https://github.com/Lampe332/seanime-medley",
   "readme": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/README.md"
