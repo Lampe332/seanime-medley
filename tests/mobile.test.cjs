@@ -4,7 +4,7 @@ const m=require('../klangspur.json')
 function app(dub,setup='',native=false){
  const kept=new Map(),store={get:k=>kept.get(k),set:(k,v)=>{kept.set(k,v)}}
  const web=async(url,options)=>{if(options.signal?.aborted){throw options.signal.reason}return {ok:true,status:200,url,headers:{},text:async()=>'{}'}}
- const box=vm.createContext({URL,console,$sleep:()=>{},$store:store,fetch:native?web.bind(null):web,$getUserPreference:name=>({audio:dub?'de':'ja',audio2:dub?'en':'de',audio3:dub?'ja':'en',subs:'de'})[name]})
+ const box=vm.createContext({URL,console,setTimeout,$sleep:()=>{},$store:store,fetch:native?web.bind(null):web,$getUserPreference:name=>({audio:dub?'de':'ja',audio2:dub?'en':'de',audio3:dub?'ja':'en',subs:'de'})[name]})
  vm.runInContext(m.payload,box)
  vm.runInContext(`addSubtitles=async item=>item;openLibrary=()=>null
  var stream=(k,name,sub,order=[],height=1080)=>({k,sub,languages:order,order,want:sub?'ja':name,voice:name,height,bandwidth:1,ownSubtitles:sub,headers:{Referer:'https://r'+k+'.example/'},tracks:order.length?[{url:'https://a.example/de.vtt',language:'German'}]:[],videoSources:[{url:'https://a.example/'+k+name+'.m3u8',type:'m3u8',quality:'1080p',subtitles:[]}]})
@@ -43,6 +43,8 @@ test('App: mit Untertiteln beginnt der Stream mit einer Sprache, der mehrspurige
 test('App: bei gleicher Sprache gewinnt der Stream ohne viele Tonspuren, am PC bleibt die Reihenfolge',()=>{
  const pick=(native,height)=>app(false,'',native)(`(()=>{const many={...stream(57,'ja',true,['ja','en','ko','de']),bandwidth:9},one={...stream(36,'ja',true,[],${height}),languages:['ja']};return better(one,many,'ja')})()`)
  assert.deepEqual([pick(false,1080),pick(false,480),pick(true,1080)],[true,false,false])
+ const sharp=native=>app(false,'',native)("better(stream(36,'ja',true,[],1080),stream(57,'ja',true,[],2160),'auto')")
+ assert.deepEqual([sharp(false),sharp(true)],[true,false])
 })
 test('App: die Zeichen einer Seite werden nicht einzeln gezählt',()=>{
  const run=native=>{let counted=0;const box=vm.createContext({URL,console,$sleep:()=>{},fetch:native?(()=>{}).bind(null):async()=>{},Buffer:Object.assign(()=>{},{byteLength:text=>{counted++;return text.length}})});vm.runInContext(m.payload,box);counted=0;vm.runInContext("Buffer.byteLength('x'.repeat(5000),'utf8');Buffer.byteLength('kurz')",box);return counted}
@@ -60,7 +62,7 @@ test('App: bei nur einer Sprache bleibt die Antwort wie bisher',async()=>{
 })
 test('App: Anfragen bekommen nur die Restzeit, Warten endet mit der nächsten Antwort',async()=>{
  const run=app(true)
- run("var now=1e12,seen=[];Date.now=()=>now;fetch=async(url,cfg)=>{seen.push(cfg.timeout);now+=1500;return {ok:true}};mobile.until=now+2000")
+ run("mobileClock=()=>{};var now=1e12,seen=[];Date.now=()=>now;fetch=async(url,cfg)=>{seen.push(cfg.timeout);now+=1500;return {ok:true}};mobile.until=now+2000")
  assert.equal(await run("(async()=>{const never=bounded(new Promise(()=>{}),2.5).catch(error=>error.message);for(let i=0;i<2;i++){await publicRequest('https://a.example/'+i,{timeout:4})}return never})()"),'timeout')
  assert.equal(run('seen.join()'),'2,0.5')
  await assert.rejects(run("publicRequest('https://a.example/3',{})"),/timeout/)
@@ -110,4 +112,30 @@ test('App: KickAssAnime bekommt keine Untertitel von Anikage',async()=>{
   return vm.runInContext(`(async()=>{const seen=[];within=bounded=job=>job;donated=async k=>{seen.push(k);throw Error('fehlt')};libraryTracks=async()=>[];await addSubtitles({k:${k},headers:{},voice:'ja',tracks:[{url:'https://a.example/en',language:'English'}],videoSources:[{url:'https://a.example/v'}]},{id:1,dub:false},1);return seen.join()})()`,box)
  }
  assert.deepEqual([await asked(false,57),await asked(false,36),await asked(true,57)],['36,114','57,114,123','36,114,123'])
+})
+test('App: ein Stream ohne Sprachangabe gewinnt gegen viele Tonspuren, am PC zählt die Angabe',()=>{
+ const pick=native=>app(false,'',native)("better({...stream(36,'ja',true,[],1080),ownSubtitles:false,languages:[]},{...stream(123,'ja',true,['ja','en','ko','de'],1080),ownSubtitles:false,languages:['ja','en','ko','de']},'ja')")
+ assert.deepEqual([pick(false),pick(true)],[true,false])
+ const two=native=>app(false,'',native)("better(stream(36,'ja',true,[],1080),{...stream(123,'ja',true,['ja','en'],1080),languages:['ja','en']},'ja')")
+ assert.deepEqual([two(false),two(true)],[true,false])
+})
+test('App: auf eingebrannte Untertitel wird nur begrenzt gewartet',async()=>{
+ const run=app(false,"openLibrary=()=>null;addSubtitles=async item=>item;resolveOne=async(k,m,n,want)=>{if(k===36){return {...stream(k,'ja',true,[],1080),ownSubtitles:false,languages:[]}}if(k===34){return new Promise(()=>{})}throw Error('fehlt')};bounded=(job,seconds)=>Promise.race([job,new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),5))])")
+ assert.equal(await run("pickSource({dub:false,state:{},served:new Map()},1).then(x=>x.k)"),36)
+})
+test('App: Zeitgrenzen gelten auch, wenn keine Webseite mehr antwortet',async()=>{
+ const asked=[],box=vm.createContext({URL,console,$sleep:()=>{},fetch:async(url,cfg)=>{asked.push(url);await new Promise(done=>setTimeout(done,cfg.timeout*1000));throw Error('timeout')}})
+ vm.runInContext(m.payload,box)
+ const start=Date.now()
+ assert.equal(await vm.runInContext("bounded(new Promise(()=>{}),0.8).catch(error=>error.message)",box),'timeout')
+ assert.ok(Date.now()-start<1500)
+ await new Promise(done=>setTimeout(done,700))
+ assert.deepEqual([asked.length,new Set(asked).size],[2,1])
+})
+test('App: ohne Netz läuft die Uhr nicht im Kreis',async()=>{
+ let asked=0;const box=vm.createContext({URL,console,$sleep:()=>{},fetch:async()=>{asked++;throw Error('offline')}})
+ vm.runInContext(m.payload,box)
+ vm.runInContext("void bounded(new Promise(()=>{}),5)",box)
+ await new Promise(done=>setTimeout(done,50))
+ assert.equal(asked,1)
 })
