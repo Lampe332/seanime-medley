@@ -321,6 +321,7 @@ async function serverOf(k,m,n,want,server){
 const opensFast=x=>ownTimer||(x.order||[]).length<4&&!(x.height>1080)
 // Waiting for a faster one must not take longer than it saves: `end` counts from the start of the search.
 const spareTime=(m,most,end)=>m.begun?Math.min(most,Math.max(0.1,end-(Date.now()-m.begun)/1000)):most
+const severalTracks=x=>(x.order||[]).length>1
 function better(a,b,want){
  if(!b){return true}
  const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),ownTimer||!opensFast(x)||x.height<720?0:severalTracks(x)?1:2,want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
@@ -613,7 +614,9 @@ async function pickSource(m,n){
    // The sources with the wished subtitles have been asked, the others cannot add any.
    if(foreignSubs&&group!==own){break}
    const job=group===own?early:ask(group,want),limit=group!==own&&patience[group[0]]
-   let item=await (limit?within(job,limit).catch(()=>{late.push(job);return null}):job)
+   // On a phone a good picture does not wait longer than five seconds for one with burned-in subtitles.
+   const enough=!ownTimer&&foreignSubs&&group===own
+   let item=await (limit?within(job,limit).catch(()=>{late.push(job);return null}):enough?bounded(job,spareTime(m,5,5)).catch(()=>null):job)
    if(!item){
     if(!limit&&group===groups(m,want)[0]&&!m.silent?.has(want)){(m.lacking||=new Set()).add(want)}
     ahead(want)
@@ -680,18 +683,13 @@ function otherVoices(m,n,first,before){
   if(item){known.from[want]=item.k}else if(!last&&!own.unsure){known.from[want]=0}
   return item
  })
- const has=name=>found.has(name)||drafts.some(([own,{quick}])=>own===name&&quick&&voiceName(quick)===name)||[...found.values(),...more].some(item=>(item.order||[]).some(code=>subtitleLabels[code]===name))
+ // On a phone a language inside a stream with many tracks does not count, its own stream runs much lighter.
+ const has=name=>found.has(name)||drafts.some(([own,{quick}])=>own===name&&quick&&voiceName(quick)===name)||ownTimer&&[...found.values(),...more].some(item=>(item.order||[]).some(code=>subtitleLabels[code]===name))
  const wanted=Object.keys(routes).filter(want=>!['auto','sub','ja'].includes(want)&&!found.has(subtitleLabels[want])&&(known.from[want]!==0||before&&slowDubs[want])),leads=want=>mainVoices.includes(subtitleLabels[want])
  // Streams with many languages fill the gaps. Every site has others, so all of them count.
  // Anikoto is asked for English anyway. Only 30 requests run at a time, so what most viewers want comes first.
  const lead=[...wanted.filter(leads).map(seek),...(found.has('Japanese')?[]:[look('Japanese',()=>m.dub?subtitled(m,n):first)]),
   ...routes.auto[0].filter(k=>k!==36&&!known.without.includes(k)&&!more.some(item=>item.k===k)).map(k=>resolveOne(k,dub,n,'auto').then(item=>{more.push(item)}).catch(error=>{if(lacks(k,error)){known.without.push(k)}}))]
- const jobs=[...lead,...wanted.filter(want=>!leads(want)).map(seek)]
- const keep=()=>{
-  // Time is up: what a language has so far beats waiting for something better.
-  for(const [name,{quick}] of drafts){if(quick&&!found.has(name)&&voiceName(quick)===name){found.set(name,quick)}}
-  $store.set(key,known)
- }
  // Settles once the main languages are there or nobody is looking for them any more.
  const main=()=>new Promise(resolve=>{
   const check=()=>{if(mainVoices.every(has)){resolve()}}
@@ -699,6 +697,14 @@ function otherVoices(m,n,first,before){
   lead.forEach(job=>job.then(check))
   void Promise.all(lead).then(resolve)
  })
+ // A phone works through all answers one by one. The main languages would wait for forty other sources there.
+ const turn=ownTimer?null:bounded(main(),4).catch(()=>null)
+ const jobs=[...lead,...wanted.filter(want=>!leads(want)).map(want=>turn?turn.then(()=>seek(want)):seek(want))]
+ const keep=()=>{
+  // Time is up: what a language has so far beats waiting for something better.
+  for(const [name,{quick}] of drafts){if(quick&&!found.has(name)&&voiceName(quick)===name){found.set(name,quick)}}
+  $store.set(key,known)
+ }
  return {found,more,jobs,done:Promise.all(jobs),main,keep}
 }
 // All entries carry the same server name, then the player itself offers them. The one above the
@@ -1203,10 +1209,16 @@ class Provider{
   if(!late&&!item&&m.state.skipped){item=await pickSource({...m,force:true,served:null,subbed:null},n)}
   if(others){
    const passed=()=>(Date.now()-begun)/1000
-   if(!ownTimer){mobile.until=Date.now()+Math.max(1,4.3-passed())*1000}
-   await bounded(others.done,Math.max(0.3,2.8-passed())).catch(()=>null)
-   // Up to 1.5 seconds more if one of the main languages is still on its way.
-   await (ownTimer?windDown:bounded)(others.main(),Math.max(0,4.3-passed())).catch(()=>null)
+   if(ownTimer){
+    await bounded(others.done,Math.max(0.3,2.8-passed())).catch(()=>null)
+    // Up to 1.5 seconds more if one of the main languages is still on its way.
+    await windDown(others.main(),Math.max(0,4.3-passed())).catch(()=>null)
+   }else{
+    // The app asks when the page opens and cannot add a language later. The main ones get more time, the rest 2.5 seconds.
+    mobile.until=Date.now()+Math.max(1,8-passed())*1000
+    await bounded(others.main(),Math.max(0.3,6.5-passed())).catch(()=>null)
+    await bounded(others.done,Math.min(2.5,Math.max(0.3,8-passed()))).catch(()=>null)
+   }
    const early=m.original?.draft||m.original?.quick
    if(early&&!others.found.has('Japanese')){others.found.set('Japanese',early)}
    others.keep()
