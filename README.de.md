@@ -32,7 +32,7 @@ Du brauchst Seanime Mobile ab 4.5.0 und nur die erste Adresse. Medley Player ist
 1. Öffne **Mehr > Erweiterungen** und tippe oben auf das **+**.
 2. Füge die erste Adresse unter **Über einen Link** ein, tippe auf **Erweiterung suchen** und dann auf **Installieren**.
 
-Willst du Folgen offline schauen, tippe auf der Seite des Anime neben **Sub** und **Dub** auf den Download-Pfeil. Die Untertitel werden mitgespeichert.
+Willst du Folgen offline schauen, tippe auf der Seite des Anime neben **Sub** und **Dub** auf den Download-Pfeil. Die Untertitel werden mitgespeichert. Gespeichert wird die Sprache, die unter **Server** steht. Wähl deine dort einmal aus, die App merkt sie sich.
 
 ## Sprachen einstellen
 
@@ -46,7 +46,7 @@ Medley startet auf Japanisch mit deutschen Untertiteln. Willst du Deutsch hören
 
 - **Kopfhörer-Symbol:** Sprache wechseln.
 - **Film-Symbol:** Auflösung wechseln. Ohne Medley Player stehen hier auch die Sprachen.
-- **Am Handy:** Im Player **Untertitel & Ton** öffnen. Ältere Versionen der App zeigen die Sprachen unter **Qualität**.
+- **Am Handy:** Im Player **Untertitel & Ton** öffnen. Ältere Versionen der App zeigen die Sprachen unter **Server**.
 
 ## Gibt es meine Sprache?
 
