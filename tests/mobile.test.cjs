@@ -139,3 +139,11 @@ test('App: ohne Netz läuft die Uhr nicht im Kreis',async()=>{
  await new Promise(done=>setTimeout(done,50))
  assert.equal(asked,1)
 })
+test('App: 1080p mit wenigen Tonspuren schlägt 720p mit einer, viele Tonspuren nicht',()=>{
+ const pick=(tracks,native=false)=>app(false,'',native)(`better(stream(57,'ja',true,${JSON.stringify(tracks)},1080),{...stream(36,'ja',true,[],720),languages:['ja']},'ja')`)
+ assert.deepEqual([pick(['ja','en','de']),pick(['ja','en','ko','de','fr'])],[true,false])
+})
+test('App: Deutsch in 1080p aus einem Stream, der schon da ist, sonst bleibt der bisherige',()=>{
+ const run=(height,tracks,voice='de')=>app(true,'')(`(()=>{const own={...stream(34,'${voice}',false,[],${height}),languages:['${voice}']},other=stream(123,'auto',false,${JSON.stringify(tracks)},1080),got=inFullHd(own,[other]);return got===other?voiceName(got):'eigener'})()`)
+ assert.deepEqual([run(720,['ja','en','de']),run(1080,['ja','en','de']),run(720,['ja','en']),run(720,['ja','en','fr','it','de']),run(720,['ja','fr','de'],'fr')],['German','eigener','eigener','eigener','eigener'])
+})

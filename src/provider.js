@@ -322,9 +322,11 @@ const opensFast=x=>ownTimer||(x.order||[]).length<4&&!(x.height>1080)
 // Waiting for a faster one must not take longer than it saves: `end` counts from the start of the search.
 const spareTime=(m,most,end)=>m.begun?Math.min(most,Math.max(0.1,end-(Date.now()-m.begun)/1000)):most
 const severalTracks=x=>(x.order||[]).length>1
+// One track is lighter than several, but only among pictures of the same size.
+const lightness=x=>ownTimer||!opensFast(x)||x.height<720?0:(x.height<1080?1:3)+Number(!severalTracks(x))
 function better(a,b,want){
  if(!b){return true}
- const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),ownTimer||!opensFast(x)||x.height<720?0:severalTracks(x)?1:2,want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
+ const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),lightness(x),want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
  const left=rank(a),right=rank(b)
  for(let i=0;i<left.length;i++){if(left[i]!==right[i]){return left[i]>right[i]}}
  return false
@@ -875,9 +877,17 @@ function mobileMenu(m,main,list,pool){
  return all.map(([name,item])=>{
   const source=adapters[item.k][0],[video]=item.videoSources
   // From 4.6.2 on the app lists these languages under "Audio" as well, older ones ignore them.
-  const audioLanguages=[...new Set(several(item)?item.order.filter(code=>subtitleLabels[code]):Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name))]
+  const audioLanguages=[...new Set(several(item)?[item.want,...item.order].filter(code=>item.order.includes(code)&&subtitleLabels[code]):Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name))]
   return {server:'All languages',headers:sentHeaders(item),videoSources:[{...video,audioLanguages,quality:name,label:item.height?source+' · '+item.height+'p':source}]}
  })
+}
+// Only for Seanime Mobile. AniWorld is asked first for German and often ends at 720p. A stream with a few tracks
+// that is here anyway and has German in Full HD takes over. No other language: a download there always takes
+// the German track of such a stream, whatever is heard.
+function inFullHd(item,pool){
+ if(!item||voiceName(item)!=='German'||!item.height||item.height>=1080){return item}
+ const sharp=pool.find(x=>severalTracks(x)&&!x.commentary&&x.height>=1080&&opensFast(x)&&x.order.includes('de'))
+ return sharp?Object.assign(sharp,{want:'de'}):item
 }
 // What starts by default comes first, then the wished languages, then the rest by name.
 function voiceList(m,main,found,more=[],original='Japanese'){
@@ -1226,6 +1236,8 @@ class Provider{
    // Seanime Mobile takes all streams of a server in one answer.
    if(!ownTimer){
     mobile.until=1
+    item=inFullHd(item,others.more)
+    if(others.found.has('German')){others.found.set('German',inFullHd(others.found.get('German'),others.more))}
     const all=mobileMenu(m,item,voiceList(m,item,others.found,others.more,origin),[item,...others.found.values(),...others.more])
     if(all.length>1){return all}
     item||=others.found.values().next().value||others.more[0]
