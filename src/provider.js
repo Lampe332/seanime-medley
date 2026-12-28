@@ -382,7 +382,8 @@ async function checkSegment(base,lines,headers,k){
   // AniZone's keys pass through Seanime's player. Encrypted bytes can start with anything.
   encrypted=k===114&&/#EXT-X-KEY:METHOD=AES-128,/.test(raw)
   valid(/^\s*#EXTM3U\s/.test(raw)&&(encrypted||!/#EXT-X-KEY:.*METHOD=(?!NONE)/.test(raw)))
-  lines=raw.split(/\r?\n/).map(x=>x.trim())
+  // Never split a playlist by a pattern: Seanime Mobile tries it at every single character.
+  lines=raw.split('\n').map(x=>x.trim())
   base=child
  }
  const ref=lines.find(line=>line&&!line.startsWith('#'))
@@ -411,7 +412,7 @@ async function inspectSource(src,headers,k,m,want){
    raw=await res.text();base=res.url||base
   }
   valid(/^\s*#EXTM3U\s/.test(raw)&&!/#EXT-X-(?:SESSION-)?KEY:.*METHOD=(?!NONE)/.test(raw))
-  const lines=raw.split(/\r?\n/).map(x=>x.trim())
+  const lines=raw.split('\n').map(x=>x.trim())
   // The player counts the tracks of one group, so every track keeps its place there.
   const audio=new Map(),spots=new Map()
   for(const line of lines){

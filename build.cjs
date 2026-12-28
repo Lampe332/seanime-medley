@@ -26,7 +26,11 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
   // All of Medley asks AniList once per show.
   const from=s.indexOf('private async alCount(key: string)'),to=s.indexOf('private async mpHas(',from)
   if(from<0||to<from||!s.slice(from,to).includes('graphql.anilist.co')||s.split('graphql.anilist.co').length!==2){throw Error('Anikoto episode count changed')}
+  // Seanime Mobile is very slow at splitting by a pattern, the lines are trimmed anyway.
+  const lines='master.split(/\\r?\\n/)'
+  if(s.split(lines).length!==2){throw Error('Anikoto playlist lines changed')}
   s=s.slice(0,from)+'private async alCount(key: string): Promise<number> { return aniCount(key[0] === "m" ? { idMal: Number(key.slice(1)) } : { id: Number(key) }) }\n\n    '+s.slice(to)
+  s=s.replace(lines,()=>'master.split("\\n")')
  }
  if(i===21){
   // One search per name: six other names are enough, as the site knows the main ones.

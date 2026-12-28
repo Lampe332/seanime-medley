@@ -147,6 +147,12 @@ function within(job,seconds){
 // is a tick there: waiting ends with the first one after the deadline. Once `until` is set, requests
 // only get the time that is left and none starts later.
 const mobile={waiting:new Set(),until:0}
+// For every page without a stated length Seanime Mobile counts the bytes one character at a time. With the
+// ten million characters of a start that took longer than everything else together, and nobody reads the number.
+if(!ownTimer&&typeof Buffer==='function'){
+  const count=Buffer.byteLength
+  Buffer.byteLength=(text,...rest)=>typeof text==='string'&&text.length>2000?text.length:count(text,...rest)
+}
 function ticking(address,cfg){
   const left=mobile.until?(mobile.until-Date.now())/1000:cfg.timeout
   if(left<=0){return Promise.reject(new Error('timeout'))}
