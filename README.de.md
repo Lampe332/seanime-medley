@@ -10,27 +10,15 @@ Synchros gibt es in 22 Sprachen, Untertitel in 54. [Ganze Listen](DETAILS.de.md)
 
 ## Installieren
 
-1. Öffne in Seanime **Extensions > Add extensions**.
-2. Füge diese Adresse unter **Install from URL** ein und klicke auf **Find**, dann auf **Install**:
+Du brauchst nur eine Adresse, am PC und am Handy dieselbe:
 
-   ```
-   https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
-   ```
+```
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
+```
 
-3. Mach am PC dasselbe mit Medley Player und klicke auf **Grant**:
+**Am PC:** Öffne in Seanime **Extensions > Add extensions**. Füge die Adresse unter **Install from URL** ein und klicke auf **Find**, dann auf **Install**.
 
-   ```
-   https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
-   ```
-
-Medley Player ist freiwillig. Mit ihm starten Folgen früher, und das Fenster friert bei langen Serien wie One Piece nicht ein. Er fragt nach drei Erlaubnissen: den Player steuern, mit deinem eigenen Seanime reden und [ein kurzes Skript](player/medley-player.js) für lange Folgenlisten ausführen.
-
-### Am Handy
-
-Du brauchst Seanime Mobile ab 4.5.0 und nur die erste Adresse. Medley Player ist für den Computer.
-
-1. Öffne **Mehr > Erweiterungen** und tippe oben auf das **+**.
-2. Füge die erste Adresse unter **Über einen Link** ein, tippe auf **Erweiterung suchen** und dann auf **Installieren**.
+**Am Handy:** Du brauchst Seanime Mobile ab 4.5.0. Öffne **Mehr > Erweiterungen** und tippe oben auf das **+**. Füge die Adresse unter **Über einen Link** ein, tippe auf **Erweiterung suchen** und dann auf **Installieren**.
 
 Willst du Folgen offline schauen, tippe auf der Seite des Anime neben **Sub** und **Dub** auf den Download-Pfeil. Die Untertitel werden mitgespeichert. Gespeichert wird die Sprache, die unter **Server** steht. Wähl deine dort einmal aus, die App merkt sie sich.
 
@@ -45,7 +33,7 @@ Medley startet auf Japanisch mit deutschen Untertiteln. Willst du Deutsch hören
 ## Beim Schauen wechseln
 
 - **Kopfhörer-Symbol:** Sprache wechseln.
-- **Film-Symbol:** Auflösung wechseln. Ohne Medley Player stehen hier auch die Sprachen.
+- **Film-Symbol:** Auflösung wechseln. Ohne [Medley Player](#medley-player-freiwillig) stehen hier auch die Sprachen.
 - **Am Handy:** Im Player **Untertitel & Ton** öffnen. Ältere Versionen der App zeigen die Sprachen unter **Server**.
 
 ## Gibt es meine Sprache?
@@ -54,10 +42,22 @@ Medley startet auf Japanisch mit deutschen Untertiteln. Willst du Deutsch hören
 
 Ein Kästchen ist eine Serie, getestet am 23. Dezember 2026. Neue Folgen haben oft noch keine Synchro.
 
+## Medley Player (freiwillig)
+
+Ein kleiner Zusatz für den PC. Medley läuft auch ohne ihn, und am Handy brauchst du ihn nicht. Mit ihm starten Folgen früher, und das Fenster friert bei langen Serien wie One Piece nicht ein.
+
+Installiere ihn genauso mit dieser Adresse und klicke danach auf **Grant**:
+
+```
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
+```
+
+Er fragt nach drei Erlaubnissen: den Player steuern, mit deinem eigenen Seanime reden und [ein kurzes Skript](player/medley-player.js) für lange Folgenlisten ausführen.
+
 ## Wenn etwas nicht klappt
 
 - **Es lädt nichts:** Klicke beim Anime auf **Cache > Empty stream cache** und stell eine 2. oder 3. Wahl ein.
-- **Die Synchro startet auf Japanisch:** Wähle deine Sprache beim Kopfhörer-Symbol oder installiere Medley Player.
+- **Die Synchro startet auf Japanisch:** Wähle deine Sprache beim Kopfhörer-Symbol oder installiere [Medley Player](#medley-player-freiwillig).
 - **Der Reiter Online streaming fehlt:** Schalte ihn unter **Settings > Online Streaming** ein.
 - **Die Sprache ist falsch beschriftet:** Die Angaben kommen von den Quellen, manche stimmen nicht.
 - **Aktualisieren:** **Extensions > Check for updates > Update all**. Deine Sprachen bleiben gespeichert.

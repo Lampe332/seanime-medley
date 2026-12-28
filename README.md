@@ -10,27 +10,15 @@ Dubs come in 22 languages, subtitles in 54. [Full lists](DETAILS.md)
 
 ## Install
 
-1. In Seanime, open **Extensions > Add extensions**.
-2. Paste this address under **Install from URL**, then click **Find** and **Install**:
+You need one address, for computer and phone:
 
-   ```
-   https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
-   ```
+```
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
+```
 
-3. On a computer, do the same with Medley Player and click **Grant**:
+**On a computer:** open **Extensions > Add extensions** in Seanime. Paste the address under **Install from URL**, then click **Find** and **Install**.
 
-   ```
-   https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
-   ```
-
-Medley Player is optional. With it, episodes start sooner and long shows like One Piece don't freeze the window. It asks for three permissions: controlling the player, talking to your own Seanime, and running [a short script](player/medley-player.js) for long episode lists.
-
-### On your phone
-
-You need Seanime Mobile 4.5.0 or newer and only the first address. Medley Player is for computers.
-
-1. Open **More > Extensions** and tap the **+** at the top.
-2. Paste the first address under **From a link**, then tap **Find extension** and **Install**.
+**On your phone:** you need Seanime Mobile 4.5.0 or newer. Open **More > Extensions** and tap the **+** at the top. Paste the address under **From a link**, then tap **Find extension** and **Install**.
 
 To save episodes for offline, tap the download arrow next to **Sub** and **Dub** on the anime's page. The subtitles are saved with them. Medley saves the language shown under **Server**. Pick yours there once and the app remembers it.
 
@@ -45,7 +33,7 @@ Then open an anime, go to **Online streaming** and select **Medley**.
 ## Switch while watching
 
 - **Headphones icon:** change the language.
-- **Film icon:** change the resolution. Without Medley Player, the languages are here too.
+- **Film icon:** change the resolution. Without [Medley Player](#medley-player-optional), the languages are here too.
 - **On your phone:** open **Subtitles & audio** in the player. Older versions of the app list the languages under **Server**.
 
 ## Will it have my language?
@@ -54,10 +42,22 @@ Then open an anime, go to **Online streaming** and select **Medley**.
 
 One block is one series, tested on 23 December 2026. New episodes often don't have a dub yet.
 
+## Medley Player (optional)
+
+A small add-on for computers. Medley works without it, and your phone doesn't need it. With it, episodes start sooner and long shows like One Piece don't freeze the window.
+
+Install it the same way with this address, then click **Grant**:
+
+```
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley-player.json
+```
+
+It asks for three permissions: controlling the player, talking to your own Seanime, and running [a short script](player/medley-player.js) for long episode lists.
+
 ## If something goes wrong
 
 - **Nothing loads:** click **Cache > Empty stream cache** on the anime's page and add a 2nd or 3rd choice.
-- **The dub starts in Japanese:** pick your language with the headphones icon, or install Medley Player.
+- **The dub starts in Japanese:** pick your language with the headphones icon, or install [Medley Player](#medley-player-optional).
 - **No Online streaming tab:** turn it on under **Settings > Online Streaming**.
 - **Wrong language label:** labels come from the sources, and some are wrong.
 - **Update:** **Extensions > Check for updates > Update all**. Your languages stay saved.
