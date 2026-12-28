@@ -18,16 +18,17 @@ function app(dub,setup='',native=false){
  var ep={number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2026,${dub},1,false]),1])},open=server=>new Provider().findEpisodeServer(ep,server)`,box)
  return code=>vm.runInContext(code,box)
 }
-const qualities=answer=>answer.map(entry=>entry.videoSources[0].quality)
+const servers=answer=>answer.map(entry=>entry.server)
 test('App: alle Sprachen in einer Antwort, jede mit eigenen Headern und sauberer Adresse',async()=>{
  const run=app(true),answer=JSON.parse(await run("open('Auto').then(JSON.stringify)"))
- assert.deepEqual(qualities(answer),['German','English','Japanese','Spanish','Several languages, see Audio'])
- assert.deepEqual([...new Set(answer.map(entry=>entry.server))],['All languages'])
+ // The app hands a download the server and nothing else, so each language has to be one.
+ assert.deepEqual(servers(answer),['German','English','Japanese','Korean','Spanish'])
+ assert.deepEqual([...new Set(answer.map(entry=>entry.videoSources[0].quality))],['1080p'])
  for(const {headers,videoSources:[video]} of answer){
   assert.doesNotMatch(video.url,/#/)
   assert.equal(headers.Referer,'https://r'+video.url.match(/example\/(\d+)/)[1]+'.example/')
  }
- assert.deepEqual(answer.map(entry=>entry.videoSources[0].audioLanguages),[['de'],['en'],['ja'],['es'],['ja','en','ko']])
+ assert.deepEqual(answer.map(entry=>entry.videoSources[0].audioLanguages),[['de'],['en'],['ja'],['ko'],['es']])
  // The app asks for every server name, the first answer already holds all.
  await assert.rejects(run("(async()=>open('2'))()"))
  // Nothing starts any more once the call is over.
@@ -35,10 +36,10 @@ test('App: alle Sprachen in einer Antwort, jede mit eigenen Headern und sauberer
  await run("new Provider().findEpisodes(JSON.stringify([1,'Test','',1,2026,true,1,false])).then(()=>publicRequest('https://a.example/x',{}))")
 })
 test('App: mit Untertiteln beginnt der Stream mit einer Sprache, der mehrspurige nur, wenn es sonst keinen gibt',async()=>{
- const first=async setup=>qualities(JSON.parse(await app(false,setup)("open('Auto').then(JSON.stringify)")))[0]
+ const first=async setup=>servers(JSON.parse(await app(false,setup)("open('Auto').then(JSON.stringify)")))[0]
  assert.equal(await first(''),'Japanese')
  const alone=await app(false,"has={};var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(!m.dub){if(k===57){return {...stream(k,'ja',true,several),languages:several}}throw Error('fehlt')}return plain(k,m,n,want)}")("open('Auto')")
- assert.deepEqual([alone.server,alone.videoSources[0].url],['Japanese','https://a.example/57ja.m3u8'])
+ assert.deepEqual([alone[0].server,alone[0].videoSources[0].url],['Japanese','https://a.example/57ja.m3u8'])
 })
 test('App: bei gleicher Sprache gewinnt der Stream ohne viele Tonspuren, am PC bleibt die Reihenfolge',()=>{
  const pick=(native,height)=>app(false,'',native)(`(()=>{const many={...stream(57,'ja',true,['ja','en','ko','de']),bandwidth:9},one={...stream(36,'ja',true,[],${height}),languages:['ja']};return better(one,many,'ja')})()`)
@@ -50,10 +51,10 @@ test('App: die Zeichen einer Seite werden nicht einzeln gezählt',()=>{
  const run=native=>{let counted=0;const box=vm.createContext({URL,console,$sleep:()=>{},fetch:native?(()=>{}).bind(null):async()=>{},Buffer:Object.assign(()=>{},{byteLength:text=>{counted++;return text.length}})});vm.runInContext(m.payload,box);counted=0;vm.runInContext("Buffer.byteLength('x'.repeat(5000),'utf8');Buffer.byteLength('kurz')",box);return counted}
  assert.deepEqual([run(false),run(true)],[1,2])
 })
-test('App: weitere mehrspurige Streams nur für Sprachen, die sonst fehlen',async()=>{
- const run=setup=>app(true,`var before=resolveOne;resolveOne=async(k,m,n,want)=>k===114&&want==='auto'?stream(k,'x',false,${setup}):before(k,m,n,want)`)("open('Auto').then(JSON.stringify)")
- assert.equal(qualities(JSON.parse(await run("['ja','ko']"))).filter(name=>name.startsWith('Several')).length,1)
- assert.deepEqual(qualities(JSON.parse(await run("['ja','it']"))).filter(name=>name.startsWith('Several')),['Several languages, see Audio','Several languages, see Audio (2)'])
+test('App: eine Sprache, die nur mehrspurige Streams haben, kommt aus dem leichtesten',async()=>{
+ const run=setup=>app(true,`has[7]=[];several=['ja','ko','it','fr','es'];var before=resolveOne;resolveOne=async(k,m,n,want)=>k===114&&want==='auto'?stream(k,'x',false,${setup}):before(k,m,n,want)`)("open('Auto').then(JSON.stringify)")
+ const from=async(tracks,name)=>JSON.parse(await run(JSON.stringify(tracks))).find(entry=>entry.server===name)?.videoSources[0].url.match(/example\/(\d+)/)[1]
+ assert.deepEqual([await from(['ja','it'],'Italian'),await from(['ja','ko'],'Italian')],['114','57'])
 })
 test('App: bei nur einer Sprache bleibt die Antwort wie bisher',async()=>{
  const answer=await app(true,"has={34:['de']};several=[];subtitled=async()=>null")("open('Auto')")
@@ -81,7 +82,7 @@ test('PC: das Menü bleibt, wie es war',async()=>{
 test('App: der Schalter für Sub und Dub bleibt, Dub ist nie die Untertitelfassung',async()=>{
  const run=app(true,"$getUserPreference=name=>({audio:'ja',audio2:'en',audio3:'ja',subs:'de'})[name]")
  assert.equal(run('new Provider().getSettings().supportsDub'),true)
- assert.equal(qualities(JSON.parse(await run("open('Auto').then(JSON.stringify)")))[0],'English')
+ assert.equal(servers(JSON.parse(await run("open('Auto').then(JSON.stringify)")))[0],'English')
  assert.deepEqual(JSON.parse(run('JSON.stringify([wishes({dub:false}),wishes({dub:true}),chosen({dub:false}).dub])')),[['ja'],['en','ja'],false])
  assert.equal(app(true,'',true)('new Provider().getSettings().supportsDub'),false)
 })

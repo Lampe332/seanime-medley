@@ -863,27 +863,15 @@ async function originalVoice(m){
 function sentHeaders({k,headers}){
  return ownTimer||k===57?headers:Object.fromEntries(Object.entries(headers||{}).filter(([name])=>name.toLowerCase()!=='origin'))
 }
-// Seanime Mobile lists the tracks of the running stream under "Audio", next to the subtitles, and all
-// streams under "Quality". It keeps the picked quality for the next episodes, so the texts never change.
-const severalVoices='Several languages, see Audio'
-function mobileMenu(m,main,list,pool){
- const names=item=>[...new Set((item.order||[]).map(code=>subtitleLabels[code]).filter(Boolean))],several=item=>names(item).length>1
- const single=list.filter(([,item])=>!several(item)),covered=new Set(single.map(([name])=>name)),many=[]
- const streams=[...new Set(pool)].filter(item=>item&&several(item)).sort((a,b)=>(b===main)-(a===main)||names(b).length-names(a).length||b.height-a.height)
- for(const item of streams){
-  // The first one fills "Audio", more only help if they have a language nobody else has.
-  if(many.length&&names(item).every(name=>covered.has(name))){continue}
-  names(item).forEach(name=>covered.add(name))
-  many.push([severalVoices+(many.length?' ('+(many.length+1)+')':''),item])
- }
- // Streams with one language start much faster, see opensFast(). The others only lead if nothing else has the language.
- const leads=!single.length||many.length&&(!main||main===many[0][1]&&!single.some(([name])=>name===voiceName(main)))
- const all=leads?[...many,...single]:[...single,...many]
- return all.map(([name,item])=>{
-  const source=adapters[item.k][0],[video]=item.videoSources
-  // From 4.6.2 on the app lists these languages under "Audio" as well, older ones ignore them.
-  const audioLanguages=[...new Set(several(item)?[item.want,...item.order].filter(code=>item.order.includes(code)&&subtitleLabels[code]):Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name))]
-  return {server:'All languages',headers:sentHeaders(item),videoSources:[{...video,audioLanguages,quality:name,label:item.height?source+' · '+item.height+'p':source}]}
+// Seanime Mobile lists the languages of all servers under "Audio" and switches the server along with the language.
+// A download only knows that server, so every language is a server of its own. With one name for all of them
+// each download took the first language, whatever was heard.
+function mobileMenu(list){
+ return list.map(([name,item])=>{
+  const source=adapters[item.k][0],[video]=item.videoSources,size=item.height?item.height+'p':''
+  // From 4.6.2 on the app lists these under "Audio", older ones show the servers.
+  const audioLanguages=Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name)
+  return {server:name,headers:sentHeaders(item),videoSources:[{...video,audioLanguages,quality:size||'Auto',label:size?source+' · '+size:source}]}
  })
 }
 // Only for Seanime Mobile. AniWorld is asked first for German and often ends at 720p. A stream with a few tracks
@@ -1244,7 +1232,9 @@ class Provider{
     mobile.until=1
     item=inFullHd(item,others.more)
     if(others.found.has('German')){others.found.set('German',inFullHd(others.found.get('German'),others.more))}
-    const all=mobileMenu(m,item,voiceList(m,item,others.found,others.more,origin),[item,...others.found.values(),...others.more])
+    // A language that only streams with several tracks have comes from the lightest of them.
+    const lightest=others.more.toSorted((a,b)=>lightness(b)-lightness(a)||(a.order||[]).length-(b.order||[]).length)
+    const all=mobileMenu(voiceList(m,item,others.found,lightest,origin))
     if(all.length>1){return all}
     item||=others.found.values().next().value||others.more[0]
    }
