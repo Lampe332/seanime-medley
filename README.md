@@ -25,7 +25,14 @@ Dubs come in 22 languages, subtitles in 54. [Full lists](DETAILS.md)
 
 Medley Player is optional. With it, episodes start sooner and long shows like One Piece don't freeze the window. It asks for three permissions: controlling the player, talking to your own Seanime, and running [a short script](player/medley-player.js) for long episode lists.
 
-On your phone you need Seanime Mobile 4.5.0 or newer and only the first address.
+### On your phone
+
+You need Seanime Mobile 4.5.0 or newer and only the first address. Medley Player is for computers.
+
+1. Open **More > Extensions** and tap the **+** at the top.
+2. Paste the first address under **From a link**, then tap **Find extension** and **Install**.
+
+To save episodes for offline, tap the download arrow next to **Sub** and **Dub** on the anime's page. The subtitles are saved with them.
 
 ## Pick your languages
 
@@ -39,7 +46,7 @@ Then open an anime, go to **Online streaming** and select **Medley**.
 
 - **Headphones icon:** change the language.
 - **Film icon:** change the resolution. Without Medley Player, the languages are here too.
-- **On your phone:** tap **Quality** in the player settings.
+- **On your phone:** open **Subtitles & audio** in the player. Older versions of the app list the languages under **Quality**.
 
 ## Will it have my language?
 

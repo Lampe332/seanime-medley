@@ -25,7 +25,14 @@ Synchros gibt es in 22 Sprachen, Untertitel in 54. [Ganze Listen](DETAILS.de.md)
 
 Medley Player ist freiwillig. Mit ihm starten Folgen früher, und das Fenster friert bei langen Serien wie One Piece nicht ein. Er fragt nach drei Erlaubnissen: den Player steuern, mit deinem eigenen Seanime reden und [ein kurzes Skript](player/medley-player.js) für lange Folgenlisten ausführen.
 
-Auf dem Handy brauchst du Seanime Mobile ab 4.5.0 und nur die erste Adresse.
+### Am Handy
+
+Du brauchst Seanime Mobile ab 4.5.0 und nur die erste Adresse. Medley Player ist für den Computer.
+
+1. Öffne **Mehr > Erweiterungen** und tippe oben auf das **+**.
+2. Füge die erste Adresse unter **Über einen Link** ein, tippe auf **Erweiterung suchen** und dann auf **Installieren**.
+
+Willst du Folgen offline schauen, tippe auf der Seite des Anime neben **Sub** und **Dub** auf den Download-Pfeil. Die Untertitel werden mitgespeichert.
 
 ## Sprachen einstellen
 
@@ -39,7 +46,7 @@ Medley startet auf Japanisch mit deutschen Untertiteln. Willst du Deutsch hören
 
 - **Kopfhörer-Symbol:** Sprache wechseln.
 - **Film-Symbol:** Auflösung wechseln. Ohne Medley Player stehen hier auch die Sprachen.
-- **Am Handy:** In den Player-Einstellungen auf **Qualität** tippen.
+- **Am Handy:** Im Player **Untertitel & Ton** öffnen. Ältere Versionen der App zeigen die Sprachen unter **Qualität**.
 
 ## Gibt es meine Sprache?
 
