@@ -525,10 +525,17 @@ async function addSubtitles(item,m,n){
   const pair=first&&[first,partner(first)]
   if(!pair||fresh.every(x=>known.has(x.label))){return}
   const [a,b]=await within(Promise.all([starts(pair[0].t),read(pair[1].t)]),4)
-  if(sameTiming(a,b)){found.push(...fresh)}
+  if(!sameTiming(a,b)){return}
+  // One source can use several hosts, and some only answer their own player. A single refused file ends
+  // a whole download in Seanime Mobile, so every host has to open once.
+  const host=x=>x.t.url.split('/')[2],open=new Set([host(pair[1])])
+  await Promise.all([...new Map(fresh.map(x=>[host(x),x])).values()].filter(x=>!open.has(host(x))).map(x=>read(x.t).then(()=>open.add(host(x)),()=>null)))
+  found.push(...fresh.filter(x=>open.has(host(x))))
  }
  const library=libraryTracks(m,n,base,starts).catch(()=>[])
- await Promise.all(donors.map(k=>k===item.k?null:ask(k).catch(()=>null)))
+ // Anikage's subtitles refuse the Origin that goes with KickAssAnime there, see sentHeaders().
+ const refused=k=>k===item.k||!ownTimer&&item.k===57&&k===123
+ await Promise.all(donors.map(k=>refused(k)?null:ask(k).catch(()=>null)))
  found.push(...await library)
  const extra=[]
  for(const x of found){if(!known.has(x.label)){known.add(x.label);extra.push(x.t)}}
@@ -837,6 +844,11 @@ function mobileMenu(m,main,list,pool){
   // The first one fills "Audio", more only help if they have a language nobody else has.
   if(many.length&&names(item).every(name=>covered.has(name))){continue}
   names(item).forEach(name=>covered.add(name))
+// Seanime Mobile leaves out Origin when Medley checks an address, but sends it when it plays or saves the episode.
+// Some subtitle hosts refuse it then, and one refused file ends the whole download. Only KickAssAnime needs it.
+function sentHeaders({k,headers}){
+ return ownTimer||k===57?headers:Object.fromEntries(Object.entries(headers||{}).filter(([name])=>name.toLowerCase()!=='origin'))
+}
   many.push([severalVoices+(many.length?' ('+(many.length+1)+')':''),item])
  }
  const wished=item=>item.ownSubtitles||knownTracks(item.tracks||[]).some(x=>x.code===subtitleWish())
@@ -848,7 +860,7 @@ function mobileMenu(m,main,list,pool){
   const source=adapters[item.k][0],[video]=item.videoSources
   // From 4.6.2 on the app lists these languages under "Audio" as well, older ones ignore them.
   const audioLanguages=[...new Set(several(item)?item.order.filter(code=>subtitleLabels[code]):Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name))]
-  return {server:'Languages: in the player',headers:item.headers,videoSources:[{...video,audioLanguages,quality:name,label:item.height?source+' · '+item.height+'p':source}]}
+  return {server:'All languages',headers:sentHeaders(item),videoSources:[{...video,audioLanguages,quality:name,label:item.height?source+' · '+item.height+'p':source}]}
  })
 }
 // What starts by default comes first, then the wished languages, then the rest by name.
@@ -1200,7 +1212,7 @@ class Provider{
    if(menu.length){return menu[0]}
   }
   if(!item){throw new Error('Medley: No source has this episode in your languages')}
-  return {server:voiceName(item),headers:item.headers,videoSources:item.videoSources}
+  return {server:voiceName(item),headers:sentHeaders(item),videoSources:item.videoSources}
  }
 }
 
