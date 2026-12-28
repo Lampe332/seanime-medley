@@ -64,12 +64,13 @@ source+=read('src/library.js')+read('src/provider.js')
 new Function(source)
 // The id and the file name stay klangspur: settings and updates hang on them.
 const manifest=JSON.parse(read('manifest.json'))
-// SeaImage checks the URL suffix. The fragment stays outside the encoded PNG.
-manifest.icon='data:image/png;base64,'+fs.readFileSync(__dirname+'/assets/medley-160.png').toString('base64')+'#medley.png'
+// Seanime Mobile only shows pictures with an https address, Seanime wants a known ending.
+manifest.icon='https://raw.githubusercontent.com/Lampe332/seanime-medley/main/assets/medley-160.png'
 manifest.payload=source
 fs.writeFileSync(__dirname+'/klangspur.json',JSON.stringify(manifest,null,2)+'\n')
 const player=JSON.parse(read('player/manifest.json'))
-player.icon=manifest.icon
+// SeaImage checks the URL suffix. The fragment stays outside the encoded PNG.
+player.icon='data:image/png;base64,'+fs.readFileSync(__dirname+'/assets/medley-160.png').toString('base64')+'#medley.png'
 player.payload=read('player/medley-player.js')
 new Function(player.payload)
 fs.writeFileSync(__dirname+'/medley-player.json',JSON.stringify(player,null,2)+'\n')
