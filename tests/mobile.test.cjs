@@ -21,27 +21,32 @@ function app(dub,setup='',native=false){
 const qualities=answer=>answer.map(entry=>entry.videoSources[0].quality)
 test('App: alle Sprachen in einer Antwort, jede mit eigenen Headern und sauberer Adresse',async()=>{
  const run=app(true),answer=JSON.parse(await run("open('Auto').then(JSON.stringify)"))
- assert.deepEqual(qualities(answer),['German','Several languages, see Audio','English','Japanese','Spanish'])
- assert.deepEqual([...new Set(answer.map(entry=>entry.server))],['Languages: in the player'])
+ assert.deepEqual(qualities(answer),['German','English','Japanese','Spanish','Several languages, see Audio'])
+ assert.deepEqual([...new Set(answer.map(entry=>entry.server))],['All languages'])
  for(const {headers,videoSources:[video]} of answer){
   assert.doesNotMatch(video.url,/#/)
   assert.equal(headers.Referer,'https://r'+video.url.match(/example\/(\d+)/)[1]+'.example/')
  }
- assert.deepEqual(answer.map(entry=>entry.videoSources[0].audioLanguages),[['de'],['ja','en','ko'],['en'],['ja'],['es']])
+ assert.deepEqual(answer.map(entry=>entry.videoSources[0].audioLanguages),[['de'],['en'],['ja'],['es'],['ja','en','ko']])
  // The app asks for every server name, the first answer already holds all.
  await assert.rejects(run("(async()=>open('2'))()"))
  // Nothing starts any more once the call is over.
  await assert.rejects(run("publicRequest('https://a.example/x',{})"),/timeout/)
  await run("new Provider().findEpisodes(JSON.stringify([1,'Test','',1,2026,true,1,false])).then(()=>publicRequest('https://a.example/x',{}))")
 })
-test('App: mit Untertiteln beginnt der mehrspurige Stream, aber nur wenn er nichts verschlechtert',async()=>{
+test('App: mit Untertiteln beginnt der Stream mit einer Sprache, der mehrspurige nur, wenn es sonst keinen gibt',async()=>{
  const first=async setup=>qualities(JSON.parse(await app(false,setup)("open('Auto').then(JSON.stringify)")))[0]
- assert.equal(await first(''),'Several languages, see Audio')
- assert.equal(await first("several=['en','ko']"),'Japanese')
- assert.equal(await first("several=['ja','ja']"),'Japanese')
- const plain="var before=resolveOne;resolveOne=(...a)=>before(...a).then(x=>x.order.length?{...x,"
- assert.equal(await first(plain+'height:720}:x)'),'Japanese')
- assert.equal(await first(plain+'tracks:[]}:x)'),'Japanese')
+ assert.equal(await first(''),'Japanese')
+ const alone=await app(false,"has={};var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(!m.dub){if(k===57){return {...stream(k,'ja',true,several),languages:several}}throw Error('fehlt')}return plain(k,m,n,want)}")("open('Auto')")
+ assert.deepEqual([alone.server,alone.videoSources[0].url],['Japanese','https://a.example/57ja.m3u8'])
+})
+test('App: bei gleicher Sprache gewinnt der Stream ohne viele Tonspuren, am PC bleibt die Reihenfolge',()=>{
+ const pick=(native,height)=>app(false,'',native)(`(()=>{const many={...stream(57,'ja',true,['ja','en','ko','de']),bandwidth:9},one={...stream(36,'ja',true,[],${height}),languages:['ja']};return better(one,many,'ja')})()`)
+ assert.deepEqual([pick(false,1080),pick(false,480),pick(true,1080)],[true,false,false])
+})
+test('App: die Zeichen einer Seite werden nicht einzeln gezählt',()=>{
+ const run=native=>{let counted=0;const box=vm.createContext({URL,console,$sleep:()=>{},fetch:native?(()=>{}).bind(null):async()=>{},Buffer:Object.assign(()=>{},{byteLength:text=>{counted++;return text.length}})});vm.runInContext(m.payload,box);counted=0;vm.runInContext("Buffer.byteLength('x'.repeat(5000),'utf8');Buffer.byteLength('kurz')",box);return counted}
+ assert.deepEqual([run(false),run(true)],[1,2])
 })
 test('App: weitere mehrspurige Streams nur für Sprachen, die sonst fehlen',async()=>{
  const run=setup=>app(true,`var before=resolveOne;resolveOne=async(k,m,n,want)=>k===114&&want==='auto'?stream(k,'x',false,${setup}):before(k,m,n,want)`)("open('Auto').then(JSON.stringify)")
@@ -77,4 +82,32 @@ test('App: der Schalter für Sub und Dub bleibt, Dub ist nie die Untertitelfassu
  assert.equal(qualities(JSON.parse(await run("open('Auto').then(JSON.stringify)")))[0],'English')
  assert.deepEqual(JSON.parse(run('JSON.stringify([wishes({dub:false}),wishes({dub:true}),chosen({dub:false}).dub])')),[['ja'],['en','ja'],false])
  assert.equal(app(true,'',true)('new Provider().getSettings().supportsDub'),false)
+})
+test('App: ohne Origin, außer KickAssAnime braucht es, am PC unverändert',()=>{
+ const names=(native,k)=>app(true,'',native)(`Object.keys(sentHeaders({k:${k},headers:{Referer:'https://a.example/',Origin:'https://a.example'}})).join()`)
+ assert.deepEqual([names(false,36),names(false,57),names(true,36)],['Referer','Referer,Origin','Referer,Origin'])
+})
+test('App: auf einen Stream, der schnell öffnet, wird kurz gewartet',async()=>{
+ const pick=async native=>{
+  const run=app(false,'',native)
+  run(`var give,late=new Promise(done=>{give=done});resolveOne=async(k,m,n,want)=>{if(k===57){return {...stream(k,'ja',true,['ja','en','ko','de']),languages:['ja','en']}}if(k===36){await late;return {...stream(k,'ja',true,[],1080),languages:['ja'],ownSubtitles:false}}throw Error('fehlt')}
+   within=bounded=(job,seconds)=>seconds===2.5?(give(),job):Promise.reject(new Error('timeout'))`)
+  return run("compareGroup([57,36],{dub:false},1,'ja',false).then(x=>x.k)")
+ }
+ assert.deepEqual([await pick(false),await pick(true)],[36,57])
+})
+test('App: eingebrannte Untertitel vor einem Stream mit vielen Tonspuren, am PC nicht',async()=>{
+ const pick=(native,height)=>app(false,'',native)(`openLibrary=()=>null;resolveOne=async(k,m,n,want)=>{if(k===57){return {...stream(k,'ja',true,['ja','en','ko','de']),languages:['ja','en']}}if(k===34){return {...stream(k,'ja',true,[],${height}),languages:[]}}throw Error('fehlt')};pickSource({dub:false,state:{},served:new Map()},1).then(x=>x.k)`)
+ assert.deepEqual([await pick(false,1080),await pick(false,480),await pick(true,1080)],[34,57,57])
+})
+test('App: das Warten auf einen schnelleren Stream hat ein Ende',()=>{
+ assert.equal(app(false)("JSON.stringify([spareTime({},2.5,6),spareTime({begun:Date.now()},2.5,6),spareTime({begun:Date.now()-9000},2.5,6)])"),'[2.5,2.5,0.1]')
+})
+test('App: KickAssAnime bekommt keine Untertitel von Anikage',async()=>{
+ const asked=async(native,k)=>{
+  const web=async()=>({ok:true,text:async()=>''}),box=vm.createContext({URL,console,$sleep:()=>{},fetch:native?web.bind(null):web})
+  vm.runInContext(m.payload,box)
+  return vm.runInContext(`(async()=>{const seen=[];within=bounded=job=>job;donated=async k=>{seen.push(k);throw Error('fehlt')};libraryTracks=async()=>[];await addSubtitles({k:${k},headers:{},voice:'ja',tracks:[{url:'https://a.example/en',language:'English'}],videoSources:[{url:'https://a.example/v'}]},{id:1,dub:false},1);return seen.join()})()`,box)
+ }
+ assert.deepEqual([await asked(false,57),await asked(false,36),await asked(true,57)],['36,114','57,114,123','36,114,123'])
 })

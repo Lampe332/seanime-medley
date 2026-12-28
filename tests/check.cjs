@@ -3,11 +3,14 @@ const m=require('../klangspur.json')
 const ctx=vm.createContext({fetch:()=>{throw Error('Offline')},URL,console})
 const provider=()=>vm.runInContext('new Provider()',ctx)
 vm.runInContext(m.payload,ctx,{timeout:2000})
-test('Name, eingebettetes Icon und eigenständige Laufzeit',()=>{
+test('Name, Icon und eigenständige Laufzeit',()=>{
  assert.equal(m.id,'klangspur')
- assert.match(m.icon,/^data:image\/png;base64,[A-Za-z0-9+/]+=*#medley\.png$/)
+ // Seanime Mobile shows no other kind of address.
+ assert.equal(m.icon,'https://raw.githubusercontent.com/Lampe332/seanime-medley/main/assets/medley-160.png')
+ const player=require('../medley-player.json')
+ assert.match(player.icon,/^data:image\/png;base64,[A-Za-z0-9+/]+=*#medley\.png$/)
  assert.ok(m.notes.includes('Medley Player'))
- assert.deepEqual(Buffer.from(new URL(m.icon).pathname.split(',')[1],'base64'),fs.readFileSync(__dirname+'/../assets/medley-160.png'))
+ assert.deepEqual(Buffer.from(new URL(player.icon).pathname.split(',')[1],'base64'),fs.readFileSync(__dirname+'/../assets/medley-160.png'))
  // The only local address is Seanime itself, see playerProxy().
  assert.doesNotMatch(m.payload.replace("const seanimeHere='http://127.0.0.1:43211'",''),/localhost|127\.0\.0\.1|45262|tools\.preview/)
  assert.equal(Object.keys(require('../src/index.json')).length,45)
@@ -366,6 +369,16 @@ test('Fremde Untertitel kommen nur dazu, wenn ihre Zeiten zum Stream passen',asy
   const r=await addSubtitles(item,{id:1,dub:${dub}},1);return JSON.stringify([r.ownSubtitles,(r.videoSources[0].subtitles||[]).map(t=>t.language)])})()`,box)
  assert.equal(await run('passt.example'),'[true,["Hungarian","E\u2060nglish","German"]]')
  assert.equal(await run('spaet.example'),'[false,[]]')
+})
+test('Fremde Untertitel: jeder Server muss mit den Kopfzeilen des Streams antworten',async()=>{
+ const asked=[],box=vm.createContext({URL,console,$getUserPreference:name=>name==='subs'?'hu':undefined,fetch:async url=>{asked.push(url);return {ok:!url.includes('zu.example'),text:async()=>timedFile(0.1)}}})
+ vm.runInContext(m.payload,box)
+ const names=JSON.parse(await vm.runInContext(`(async()=>{
+  donated=async k=>({playable:[{subtitles:k===114?[{url:'https://offen.example/en',language:'en (English)'},{url:'https://zu.example/hu',language:'hu (Magyar)'},{url:'https://zu.example/th',language:'th (Thai)'},{url:'https://auch.example/pl',language:'pl (Polski)'}]:[]}]})
+  const item={k:57,headers:{},ownSubtitles:false,voice:'ja',tracks:[{url:'https://a.example/en',language:'English'}],videoSources:[{url:'https://a.example/v'}]}
+  return JSON.stringify((await addSubtitles(item,{id:1,dub:false},1)).videoSources[0].subtitles.map(t=>t.url))})()`,box))
+ assert.deepEqual(names,['https://a.example/en','https://auch.example/pl'])
+ assert.equal(asked.filter(url=>url.includes('zu.example')).length,1)
 })
 // The library: a mapping, a list and the files, each file with its own shift in seconds.
 function librarySandbox(files,list=()=>JSON.stringify({subtitles:files.map(([lang,shift],i)=>({lang,url:`https://subs.example/${i}/${shift}`}))})){
