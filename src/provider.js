@@ -316,13 +316,14 @@ async function serverOf(k,m,n,want,server){
  valid(playable.length)
  return {playable,headers}
 }
-// Seanime Mobile opens every track of a stream before the first picture, about half a second each.
-const opensFast=x=>ownTimer||(x.order||[]).length<4
+// Seanime Mobile opens every track of a stream before the first picture, about half a second each, and keeps loading
+// all of them while it plays. Of several resolutions it takes the highest, 4K is too much for most phones.
+const opensFast=x=>ownTimer||(x.order||[]).length<4&&!(x.height>1080)
 // Waiting for a faster one must not take longer than it saves: `end` counts from the start of the search.
 const spareTime=(m,most,end)=>m.begun?Math.min(most,Math.max(0.1,end-(Date.now()-m.begun)/1000)):most
 function better(a,b,want){
  if(!b){return true}
- const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),want==='auto'?x.languages.length:Number(x.languages.includes(want)),Number(opensFast(x)&&(ownTimer||x.height>=720)),x.height,x.bandwidth]
+ const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),ownTimer||!opensFast(x)||x.height<720?0:severalTracks(x)?1:2,want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
  const left=rank(a),right=rank(b)
  for(let i=0;i<left.length;i++){if(left[i]!==right[i]){return left[i]>right[i]}}
  return false
