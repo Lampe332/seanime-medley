@@ -146,7 +146,21 @@ function within(job,seconds){
 // Seanime Mobile gives extensions no timer, but it keeps the timeout of every request. So each answer
 // is a tick there: waiting ends with the first one after the deadline. Once `until` is set, requests
 // only get the time that is left and none starts later.
-const mobile={waiting:new Set(),until:0}
+const mobile={waiting:new Set(),until:0,clock:false}
+// Without an answer there would be no tick, and one site that never replies held up everything for a minute.
+// Nobody lives at this address, it is reserved for documentation. Asking it just takes until the timeout.
+async function mobileClock(){
+  if(mobile.clock){return}
+  mobile.clock=true
+  for(let turns=0;mobile.waiting.size&&turns<80;turns++){
+    const start=Date.now()
+    try{await fetch('https://192.0.2.1/',{timeout:0.5,noCloudflareBypass:true})}catch{}
+    mobile.waiting.forEach(check=>check())
+    // Without a network it fails at once and is no clock.
+    if(Date.now()-start<200){break}
+  }
+  mobile.clock=false
+}
 // For every page without a stated length Seanime Mobile counts the bytes one character at a time. With the
 // ten million characters of a start that took longer than everything else together, and nobody reads the number.
 if(!ownTimer&&typeof Buffer==='function'){
@@ -163,8 +177,9 @@ function bounded(job,seconds){
   if(ownTimer){return within(job,seconds)}
   const until=Date.now()+seconds*1000
   return new Promise((resolve,reject)=>{
-    const check=()=>{if(Date.now()>=until){reject(new Error('timeout'))}}
+    const check=()=>{if(Date.now()>=until){mobile.waiting.delete(check);reject(new Error('timeout'))}}
     mobile.waiting.add(check)
+    void mobileClock()
     job.then(resolve,reject).finally(()=>mobile.waiting.delete(check))
   })
 }

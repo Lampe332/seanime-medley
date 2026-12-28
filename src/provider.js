@@ -1143,7 +1143,8 @@ class Provider{
  }
  findEpisodeServer(episode,server){
   const at=places.indexOf(server)
-  if(at<1){return timed(()=>this.openEpisode(episode,server))}
+  // An error after 25 seconds can be tried again, the app itself would only give up after a minute.
+  if(at<1){return timed(()=>ownTimer?this.openEpisode(episode,server):bounded(this.openEpisode(episode,server),25))}
   const menu=typeof $store==='undefined'?null:$store.get(menuKey(episode))
   valid(menu&&menu.id===episode.id&&menu.until>Date.now()&&menu.list[at])
   return JSON.parse(menu.list[at])
