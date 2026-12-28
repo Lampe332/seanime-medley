@@ -147,3 +147,7 @@ test('App: Deutsch in 1080p aus einem Stream, der schon da ist, sonst bleibt der
  const run=(height,tracks,voice='de')=>app(true,'')(`(()=>{const own={...stream(34,'${voice}',false,[],${height}),languages:['${voice}']},other=stream(123,'auto',false,${JSON.stringify(tracks)},1080),got=inFullHd(own,[other]);return got===other?voiceName(got):'eigener'})()`)
  assert.deepEqual([run(720,['ja','en','de']),run(1080,['ja','en','de']),run(720,['ja','en']),run(720,['ja','en','fr','it','de']),run(720,['ja','fr','de'],'fr')],['German','eigener','eigener','eigener','eigener'])
 })
+test('App: Deutsch in 1080p aus wenigen Tonspuren hält die anderen Sprachen nicht auf, viele Tonspuren schon',async()=>{
+ const run=tracks=>app(true,`several=${JSON.stringify(tracks)};var plain=resolveOne;resolveOne=(k,m,n,want)=>k===34&&m.dub?new Promise(()=>{}):plain(k,m,n,want)`)("(()=>{const m={id:1,dub:true,format:'TV',status:'FINISHED',state:{},served:new Map()};return Promise.race([otherVoices(m,1,Promise.resolve(null)).main().then(()=>'fertig'),new Promise(done=>setTimeout(()=>done('wartet'),300))])})()")
+ assert.deepEqual([await run(['ja','en','de']),await run(['ja','en','ko','fr','de'])],['fertig','wartet'])
+})

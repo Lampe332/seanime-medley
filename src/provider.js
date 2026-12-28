@@ -686,7 +686,9 @@ function otherVoices(m,n,first,before){
   return item
  })
  // On a phone a language inside a stream with many tracks does not count, its own stream runs much lighter.
- const has=name=>found.has(name)||drafts.some(([own,{quick}])=>own===name&&quick&&voiceName(quick)===name)||ownTimer&&[...found.values(),...more].some(item=>(item.order||[]).some(code=>subtitleLabels[code]===name))
+ // In Full HD with a few tracks it does.
+ const counts=x=>ownTimer||opensFast(x)&&x.height>=1080
+ const has=name=>found.has(name)||drafts.some(([own,{quick}])=>own===name&&quick&&voiceName(quick)===name)||[...found.values(),...more].some(item=>counts(item)&&(item.order||[]).some(code=>subtitleLabels[code]===name))
  const wanted=Object.keys(routes).filter(want=>!['auto','sub','ja'].includes(want)&&!found.has(subtitleLabels[want])&&(known.from[want]!==0||before&&slowDubs[want])),leads=want=>mainVoices.includes(subtitleLabels[want])
  // Streams with many languages fill the gaps. Every site has others, so all of them count.
  // Anikoto is asked for English anyway. Only 30 requests run at a time, so what most viewers want comes first.
@@ -700,14 +702,17 @@ function otherVoices(m,n,first,before){
   void Promise.all(lead).then(resolve)
  })
  // A phone works through all answers one by one. The main languages would wait for forty other sources there.
- const turn=ownTimer?null:bounded(main(),4).catch(()=>null)
+ const turn=ownTimer?null:bounded(main(),2.5).catch(()=>null)
  const jobs=[...lead,...wanted.filter(want=>!leads(want)).map(want=>turn?turn.then(()=>seek(want)):seek(want))]
  const keep=()=>{
   // Time is up: what a language has so far beats waiting for something better.
   for(const [name,{quick}] of drafts){if(quick&&!found.has(name)&&voiceName(quick)===name){found.set(name,quick)}}
   $store.set(key,known)
  }
- return {found,more,jobs,done:Promise.all(jobs),main,keep}
+ // When the last source answered. After a while without any the rest rarely has something.
+ let last=Date.now()
+ jobs.forEach(job=>job.then(()=>{last=Date.now()}))
+ return {found,more,jobs,done:Promise.all(jobs),main,keep,silent:()=>(Date.now()-last)/1000}
 }
 // All entries carry the same server name, then the player itself offers them. The one above the
 // player only says where to look. Medley Player waits for this very text.
@@ -1227,7 +1232,8 @@ class Provider{
     // The app asks when the page opens and cannot add a language later. So all of them get the same time.
     mobile.until=Date.now()+Math.max(1,8-passed())*1000
     await bounded(others.main(),Math.max(0.3,6.5-passed())).catch(()=>null)
-    await bounded(others.done,Math.max(0.3,8-passed())).catch(()=>null)
+    let done=false
+    while(!done&&passed()<8&&others.silent()<1.5){done=await bounded(others.done.then(()=>true),0.5).catch(()=>false)}
    }
    const early=m.original?.draft||m.original?.quick
    if(early&&!others.found.has('Japanese')){others.found.set('Japanese',early)}

@@ -253,7 +253,7 @@ test('Full HD in der Wunschsprache wartet nicht auf hängende Quellen',async()=>
 })
 test('Hängende Quellen pausieren nur für die Serie, erst ab der zweiten für alle',async()=>{
  const run=sandbox('de',master)
- const seen=await run(`mobileClock=()=>{};var $store=new Map(),now=1e12,asked=[],hang=true;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),keep(){}});mobileMenu=()=>[];subtitled=async()=>null
+ const seen=await run(`mobileClock=()=>{};var $store=new Map(),now=1e12,asked=[],hang=true;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),silent:()=>0,keep(){}});mobileMenu=()=>[];subtitled=async()=>null
  episodeList=async()=>[{number:1}];resolveServer=async k=>{asked.push(k);if(k===34&&hang){now+=20_000;throw Error('timeout')}if(k!==34&&k!==57)throw Error('offline');return {k,languages:['de'],height:720,headers:{},videoSources:[k]}}
  const play=async id=>{asked=[];const r=await new Provider().findEpisodeServer({number:1,id:JSON.stringify([JSON.stringify([id,'Test','',1,2026,true,1,false]),1])},'Auto');return [r.videoSources[0],asked.includes(34)]}
  ;(async()=>{const out=[await play(1),await play(1)];hang=false;out.push(await play(2));hang=true;out.push(await play(3));hang=false;out.push(await play(4));return JSON.stringify(out)})()`)
@@ -262,7 +262,7 @@ test('Hängende Quellen pausieren nur für die Serie, erst ab der zweiten für a
 })
 test('Pausierte Quellen werden ohne Alternative wieder gefragt, langsame Treffer nie pausiert',async()=>{
  const run=sandbox('de',master)
- const seen=await run(`var $store=new Map(),now=1e12,fail=false;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),keep(){}});mobileMenu=()=>[];subtitled=async()=>null
+ const seen=await run(`var $store=new Map(),now=1e12,fail=false;Date.now=()=>now;otherVoices=()=>({found:new Map(),more:[],done:Promise.resolve(),main:()=>Promise.resolve(),silent:()=>0,keep(){}});mobileMenu=()=>[];subtitled=async()=>null
  episodeList=async()=>[{number:1}];resolveServer=async k=>{if(k!==34)throw Error('offline');now+=20_000;if(fail)throw Error('timeout');return {k,languages:['de'],height:720,headers:{},videoSources:[k]}}
  const play=()=>new Provider().findEpisodeServer({number:1,id:JSON.stringify([JSON.stringify([1,'Test','',1,2026,true,1,false]),1])},'Auto').then(r=>r.videoSources[0],()=>0)
  ;(async()=>{const out=[await play(),$store.size];fail=true;out.push(await play());fail=false;out.push(await play());return JSON.stringify(out)})()`)
