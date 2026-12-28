@@ -4,7 +4,7 @@
   "type": "onlinestream-provider",
   "language": "javascript",
   "lang": "multi",
-  "version": "0.24.3",
+  "version": "0.24.4",
   "author": "Lampe",
   "description": "Anime series and movies from 45 sources in one entry. Starts in the language you choose and falls back to your next choice.",
   "userConfig": {
