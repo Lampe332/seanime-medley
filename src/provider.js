@@ -1224,10 +1224,10 @@ class Provider{
     // Up to 1.5 seconds more if one of the main languages is still on its way.
     await windDown(others.main(),Math.max(0,4.3-passed())).catch(()=>null)
    }else{
-    // The app asks when the page opens and cannot add a language later. The main ones get more time, the rest 2.5 seconds.
+    // The app asks when the page opens and cannot add a language later. So all of them get the same time.
     mobile.until=Date.now()+Math.max(1,8-passed())*1000
     await bounded(others.main(),Math.max(0.3,6.5-passed())).catch(()=>null)
-    await bounded(others.done,Math.min(2.5,Math.max(0.3,8-passed()))).catch(()=>null)
+    await bounded(others.done,Math.max(0.3,8-passed())).catch(()=>null)
    }
    const early=m.original?.draft||m.original?.quick
    if(early&&!others.found.has('Japanese')){others.found.set('Japanese',early)}
