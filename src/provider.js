@@ -171,7 +171,7 @@ async function compareGroup(group,m,n,want,fast){
  }
  // Full HD that already starts right does not need a comparison with slower sources.
  // AniZone never ends the comparison: KickAssAnime and Anikoto have more subtitles.
- const settled=item=>item.k!==114&&!item.commentary&&want!=='auto'&&item.height>=1080&&(m.dub||item.ownSubtitles)
+ const settled=item=>item.k!==114&&!item.commentary&&want!=='auto'&&item.height>=1080&&opensFast(item)&&(m.dub||item.ownSubtitles)
  const quick=firstWhere(pending,settled)
  // Once one source delivers, the others get three more seconds to be better. If the first one took
  // long already, as with shows of a thousand episodes, they get less.
@@ -182,6 +182,10 @@ async function compareGroup(group,m,n,want,fast){
  let best
  for(const item of ready){
   if(better(item,best,want)){best=item}
+ }
+ // A stream that opens slowly costs the phone more than a short wait for one that does not.
+ if(best&&!opensFast(best)){
+  best=await bounded(firstWhere(pending,x=>opensFast(x)&&x.height>=720&&!x.commentary),spareTime(m,2.5,6)).catch(()=>null)||best
  }
  // After a restart AniWorld reads every season of a long show first.
  if(m.dub&&best?.k===32&&best.height<720&&group.includes(34)){
@@ -312,9 +316,13 @@ async function serverOf(k,m,n,want,server){
  valid(playable.length)
  return {playable,headers}
 }
+// Seanime Mobile opens every track of a stream before the first picture, about half a second each.
+const opensFast=x=>ownTimer||(x.order||[]).length<4
+// Waiting for a faster one must not take longer than it saves: `end` counts from the start of the search.
+const spareTime=(m,most,end)=>m.begun?Math.min(most,Math.max(0.1,end-(Date.now()-m.begun)/1000)):most
 function better(a,b,want){
  if(!b){return true}
- const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
+ const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),want==='auto'?x.languages.length:Number(x.languages.includes(want)),Number(opensFast(x)&&(ownTimer||x.height>=720)),x.height,x.bandwidth]
  const left=rank(a),right=rank(b)
  for(let i=0;i<left.length;i++){if(left[i]!==right[i]){return left[i]>right[i]}}
  return false
@@ -610,6 +618,9 @@ async function pickSource(m,n){
     ahead(want)
     continue
    }
+   // Burned-in subtitles in the wished language start at once, a stream with many tracks does not.
+   const burnt=own&&group!==own&&!opensFast(item)&&await bounded(early,spareTime(m,1.5,7)).catch(()=>null)
+   if(burnt&&opensFast(burnt)&&burnt.height>=720){return m.draft=burnt}
    m.draft||=item
    item=await fill(item)
    // Burned-in subtitles in the wished language beat switchable ones without it.
@@ -833,6 +844,11 @@ async function originalVoice(m){
  const {countryOfOrigin}=await aniMedia(m)
  return {CN:'Chinese',TW:'Chinese',KR:'Korean'}[countryOfOrigin]||'Japanese'
 }
+// Seanime Mobile leaves out Origin when Medley checks an address, but sends it when it plays or saves the episode.
+// Some subtitle hosts refuse it then, and one refused file ends the whole download. Only KickAssAnime needs it.
+function sentHeaders({k,headers}){
+ return ownTimer||k===57?headers:Object.fromEntries(Object.entries(headers||{}).filter(([name])=>name.toLowerCase()!=='origin'))
+}
 // Seanime Mobile lists the tracks of the running stream under "Audio", next to the subtitles, and all
 // streams under "Quality". It keeps the picked quality for the next episodes, so the texts never change.
 const severalVoices='Several languages, see Audio'
@@ -844,18 +860,11 @@ function mobileMenu(m,main,list,pool){
   // The first one fills "Audio", more only help if they have a language nobody else has.
   if(many.length&&names(item).every(name=>covered.has(name))){continue}
   names(item).forEach(name=>covered.add(name))
-// Seanime Mobile leaves out Origin when Medley checks an address, but sends it when it plays or saves the episode.
-// Some subtitle hosts refuse it then, and one refused file ends the whole download. Only KickAssAnime needs it.
-function sentHeaders({k,headers}){
- return ownTimer||k===57?headers:Object.fromEntries(Object.entries(headers||{}).filter(([name])=>name.toLowerCase()!=='origin'))
-}
   many.push([severalVoices+(many.length?' ('+(many.length+1)+')':''),item])
  }
- const wished=item=>item.ownSubtitles||knownTracks(item.tracks||[]).some(x=>x.code===subtitleWish())
- // With subtitles the app starts Japanese on its own, then the stream with several tracks may lead.
- // As a dub it would start Japanese as well, there the wished language stays first.
- const lead=many[0]?.[1],leads=!main||lead===main||lead&&!m.dub&&names(lead).includes('Japanese')&&lead.height>=main.height&&(wished(lead)||!wished(main))
- const all=leads?[...many,...single]:[...single.slice(0,1),...many,...single.slice(1)]
+ // Streams with one language start much faster, see opensFast(). The others only lead if nothing else has the language.
+ const leads=!single.length||many.length&&(!main||main===many[0][1]&&!single.some(([name])=>name===voiceName(main)))
+ const all=leads?[...many,...single]:[...single,...many]
  return all.map(([name,item])=>{
   const source=adapters[item.k][0],[video]=item.videoSources
   // From 4.6.2 on the app lists these languages under "Audio" as well, older ones ignore them.
