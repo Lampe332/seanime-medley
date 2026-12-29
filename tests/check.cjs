@@ -1,10 +1,22 @@
 const test=require('node:test'), assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const m=require('../klangspur.json')
+const m=require('../medley.json')
 const ctx=vm.createContext({fetch:()=>{throw Error('Offline')},URL,console})
 const provider=()=>vm.runInContext('new Provider()',ctx)
 vm.runInContext(m.payload,ctx,{timeout:2000})
-test('Name, Icon und eigenständige Laufzeit',()=>{
+test('Beide Installationslinks liefern Medley mit derselben ID und neuer Update-Adresse',()=>{
+ const legacy=require('../klangspur.json')
  assert.equal(m.id,'klangspur')
+ assert.equal(m.manifestURI,'https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley.json')
+ assert.equal(m.version,require('../package.json').version)
+ assert.deepEqual(legacy,m)
+ for(const file of ['README.md','README.de.md']){
+  const text=fs.readFileSync(__dirname+'/../'+file,'utf8')
+  assert.ok(text.includes(m.manifestURI))
+  assert.doesNotMatch(text,/klangspur/i)
+ }
+})
+test('Name, Icon und eigenständige Laufzeit',()=>{
+ assert.equal(m.name,'Medley')
  // Seanime Mobile shows no other kind of address.
  assert.equal(m.icon,'https://raw.githubusercontent.com/Lampe332/seanime-medley/main/assets/medley-160.png')
  const player=require('../medley-player.json')

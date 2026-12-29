@@ -1,5 +1,5 @@
 const test=require('node:test'), assert=require('node:assert/strict'),vm=require('node:vm')
-const m=require('../klangspur.json')
+const m=require('../medley.json')
 // Seanime Mobile: a store and $sleep like in Seanime, but fetch is written in JavaScript.
 function app(dub,setup='',native=false){
  const kept=new Map(),store={get:k=>kept.get(k),set:(k,v)=>{kept.set(k,v)}}

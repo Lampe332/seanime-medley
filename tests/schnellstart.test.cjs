@@ -1,7 +1,7 @@
 'use strict'
 // The first choice starts at once, the other languages follow while the episode plays.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 // `has` lists what each source has and how many milliseconds it takes: {34:['de',50]}.
 function box(has,{prefs={},awake=true,setup=''}={}){
  const kept=new Map(),asked=[]

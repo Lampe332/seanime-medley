@@ -1,7 +1,7 @@
 'use strict'
 // Medley Player 2 gets every language and its resolutions in one list, nobody else does.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 function menu(items,addon,proxy='http:/api/v1/proxy'){
  const kept=new Map(),box=vm.createContext({URL,console,$sleep(){},$store:{get:k=>kept.get(k),set:(k,v)=>kept.set(k,v)},fetch:(async()=>({})).bind(null),$getUserPreference:name=>({audio:'de',audio2:'en',audio3:'ja',subs:'de'})[name]})
  vm.runInContext(payload,box)
