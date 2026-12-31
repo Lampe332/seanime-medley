@@ -74,7 +74,7 @@ test('Folgenlisten werden je Serie und Modus wiederverwendet, fehlende Folgen ne
  await run('episodeList(34,media,2)')
  await run('episodeList(34,{...media,dub:false})')
  await run('episodeList(34,{...media,id:2})')
- run("$store.get('klangspur:episodes:34:true').until=0")
+ run("$store.get('klangspur:episodes:34:true:2').until=0")
  await run('episodeList(34,{...media,id:2})')
  assert.equal(run('calls'),5)
 })

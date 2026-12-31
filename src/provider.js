@@ -198,7 +198,7 @@ const perLanguage=[4,12,57]
 const loading=new Map()
 async function episodeList(k,m,n,want=targetLanguage(m)){
  if(typeof $store==='undefined'){return loadEpisodes(k,m,want)}
- const key='klangspur:episodes:'+k+':'+(m.dub&&perLanguage.includes(k)||k===4?want:m.dub)
+ const key='klangspur:episodes:'+k+':'+(m.dub&&perLanguage.includes(k)||k===4?want:m.dub)+':'+m.id%4
  const identity=JSON.stringify([m.id,m.idMal,m.episodeCount,m.status,m.romajiTitle,m.englishTitle,m.startDate.year,m.format])
  const entry=$store.get(key)
  // The list itself is fresh after ten minutes, an episode that starts only needs its entry.
@@ -1205,6 +1205,8 @@ class Provider{
  async gather(id,m){
   const seen=new Set()
   const begun=Date.now()
+  // Only AniList knows how many episodes of a running show are out. A list with all of them is complete.
+  const out=m.status==='RELEASING'?aniCount(m):null
   let longest=[],answers=0
   for(const want of wishes(m)){
    let queue=groups(m,want)
@@ -1215,13 +1217,15 @@ class Provider{
     const fresh=group.filter(k=>!seen.has(k))
     fresh.forEach(k=>seen.add(k))
     // Running shows and unfinished dubs: one source may know far fewer episodes than others.
-    const complete=list=>m.status==='FINISHED'&&m.episodeCount>0&&list.length>=m.episodeCount
+    const complete=list=>list.length>0&&(m.status==='FINISHED'&&m.episodeCount>0&&list.length>=m.episodeCount||list.out>0&&list.length>=list.out)
     const released=list=>m.status==='FINISHED'?list:list.filter(ep=>!ep.guessed)
     // A dead site takes 13 seconds per title. Once a list is there, the others get four more.
     const lists=[],pending=fresh.map(k=>episodeList(k,m,0,want).then(released).catch(()=>[]).then(list=>{lists.push(list);return list}))
     if(!longest.length){await firstWhere(pending,list=>list.length)}
-    const whole=await bounded(firstWhere(pending,complete),4).catch(()=>null)
-    if(whole){return episodeEntries(id,m,whole)}
+    const counted=out?pending.map(job=>job.then(async list=>Object.assign([...list],{out:await out}))):pending
+    const whole=await bounded(firstWhere(counted,complete),4).catch(()=>null)
+    // An episode that came early is in the lists that are here as well.
+    if(whole){return episodeEntries(id,m,lists.reduce((best,list)=>list.length>best.length?list:best,whole))}
     for(const list of lists){
      if(list.length){answers++}
      if(list.length>longest.length){longest=list}

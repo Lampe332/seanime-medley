@@ -31,6 +31,12 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
   if(s.split(lines).length!==2){throw Error('Anikoto playlist lines changed')}
   s=s.slice(0,from)+'private async alCount(key: string): Promise<number> { return aniCount(key[0] === "m" ? { idMal: Number(key.slice(1)) } : { id: Number(key) }) }\n\n    '+s.slice(to)
   s=s.replace(lines,()=>'master.split("\\n")')
+  // Of a running show only some of the planned episodes are out. AniList says how many, that saves the search
+  // in halves with one request after another. The episodes around it show whether the site is ahead or behind.
+  const search='while (hi - lo > 1) await probe(',halves='if (hit) lo = n\n            else hi = n\n'
+  if(s.split(search).length!==2||s.split(halves).length!==2){throw Error('Anikoto episode search changed')}
+  s=s.replace(halves,()=>'if (hit) lo = Math.max(lo, n)\n            else hi = hi ? Math.min(hi, n) : n\n')
+  s=s.replace(search,()=>'const out = hi - lo > 3 ? await bounded(this.alCount(al), 1).catch(() => 0) : 0\n        if (out > lo && out < hi) await Promise.all([out - 1, out, out + 1].filter((n) => n > lo && n < hi).map(probe))\n        '+search)
  }
  if(i===21){
   // One search per name: six other names are enough, as the site knows the main ones.

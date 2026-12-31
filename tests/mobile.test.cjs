@@ -195,6 +195,27 @@ test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',as
  const late="has={57:['de'],36:['en']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57&&m.dub){await new Promise(resolve=>setTimeout(resolve,300))}return plain(k,m,n,want)};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
  assert.deepEqual(servers(JSON.parse(await app(true,late)('part()'))),['German'])
 })
+// 57 has all twelve episodes that are out, 36 never answers.
+const running="var list=n=>Array.from({length:n},(_,i)=>({number:i+1})),out=12;aniCount=async()=>out;episodeList=async k=>{if(k===57){return list(12)}if(k===114){return list(13)}if(k===123){return list(11)}await new Promise(resolve=>setTimeout(resolve,6000));return []};var show=JSON.stringify([1,'Test','',25,2026,false,1,true]),count=()=>new Provider().findEpisodes(show).then(found=>found.length);"
+test('App: die Liste einer laufenden Serie ist fertig, sobald sie alle erschienenen Folgen hat',async()=>{
+ const begun=Date.now()
+ // An episode that is here early stays.
+ assert.equal(await app(false,running)('count()'),13)
+ assert.ok(Date.now()-begun<1500)
+ for(const out of [14,0]){
+  const start=Date.now()
+  assert.equal(await app(false,running+'out='+out+';')('count()'),13)
+  assert.ok(Date.now()-start>=3900,'eine Folge fehlt noch oder AniList schweigt')
+ }
+})
+test('Anikoto fragt bei laufenden Serien gleich nach den erschienenen Folgen',async()=>{
+ for(const [last,most] of [[12,4],[13,7],[11,4],[3,9]]){
+  const run=app(false,"var asked=[];fetch=async url=>{const n=Number(/stream\\/ani\\/7\\/(\\d+)\\//.exec(url)?.[1]);if(n){asked.push(n)}return {ok:true,status:200,url,headers:{},text:()=>n&&n<="+last+"?'<div data-id=\"1\">':'<div>'}};aniCount=async()=>12;")
+  const found=await run("(async()=>{const a=new sources[36]();return (await a.findEpisodes('mp:7$sub$ec25$pt0')).length})()")
+  assert.equal(found,last)
+  assert.ok(run('asked.length')<=most,last+': '+run('asked.join()'))
+ }
+})
 test('PC: ab der zweiten Folge endet das Warten, sobald alle Sprachen der letzten da sind',async()=>{
  // Nobody ever answers for Portuguese. Spanish takes a moment and has to be in the menu all the same.
  // Seanime's fetch lets other work run in between, without that the timer below would never fire.
