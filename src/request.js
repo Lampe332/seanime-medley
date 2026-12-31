@@ -146,7 +146,7 @@ function within(job,seconds){
 // Seanime Mobile gives extensions no timer, but it keeps the timeout of every request. So each answer
 // is a tick there: waiting ends with the first one after the deadline. Once `until` is set, requests
 // only get the time that is left and none starts later.
-const mobile={waiting:new Set(),until:0,clock:false}
+const mobile={waiting:new Set(),until:0,clock:false,turn:0}
 // Without an answer there would be no tick, and one site that never replies held up everything for a minute.
 // Nobody lives at this address, it is reserved for documentation. Asking it just takes until the timeout.
 async function mobileClock(){
@@ -235,7 +235,7 @@ async function runCall(job){
   }
 }
 function timed(job){
-  if(!ownTimer){mobile.until=0;return job()}
+  if(!ownTimer){mobile.until=0;mobile.turn++;return job()}
   return new Promise((resolve,reject)=>{
     const begin=()=>{runCall(job).then(resolve,reject)}
     fetch('https://1.1.1.1/',handOver).then(begin,begin)
