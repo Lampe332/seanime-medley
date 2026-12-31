@@ -195,6 +195,50 @@ test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',as
  const late="has={57:['de'],36:['en']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57&&m.dub){await new Promise(resolve=>setTimeout(resolve,300))}return plain(k,m,n,want)};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
  assert.deepEqual(servers(JSON.parse(await app(true,late)('part()'))),['German'])
 })
+// The app sends the language that was picked last.
+const wish="$store.set=(set=>(k,v)=>set(k,v&&JSON.parse(JSON.stringify(v))))($store.set);var part=extra=>new Provider().findEpisodeServer({...ep,acceptsPartial:true,...extra},'Auto').then(JSON.stringify),german={prefer:{server:'German',audio:['de']}};"
+const wait=(ms,when)=>"var before=resolveOne;resolveOne=async(k,m,n,want)=>{if("+when+"){await new Promise(resolve=>setTimeout(resolve,"+ms+"))}return before(k,m,n,want)};"
+test('App: die gemerkte Sprache startet auch mit dem Schalter auf Sub, die volle Liste behält ihre Quelle',async()=>{
+ for(const prefer of ["{server:'German'}","{audio:['ger']}","{server:'Auto',audio:['de-DE']}"]){
+  const run=app(false,wish+wait(400,"k===34"))
+  const [first,...more]=JSON.parse(await run('part({prefer:'+prefer+'})'))
+  assert.deepEqual([first.server,first.partial,first.videoSources[0].url,more.length],['German',true,'https://a.example/34de.m3u8',0])
+  const all=JSON.parse(await run('part({complete:true,prefer:'+prefer+'})'))
+  assert.deepEqual([all[0].server,all.find(entry=>entry.server==='German').videoSources[0].url],['Japanese',first.videoSources[0].url])
+  assert.equal(new Set(servers(all)).size,all.length)
+ }
+})
+test('App: eine gemerkte Sprache außerhalb der drei wichtigsten wartet nicht auf diese, Japanisch gilt auch bei Dub',async()=>{
+ const run=app(false,wish+wait(1500,"m.dub&&k!==7")),begun=Date.now()
+ assert.deepEqual(servers(JSON.parse(await run("part({prefer:{server:'Spanish'}})"))),['Spanish'])
+ assert.ok(Date.now()-begun<1000)
+ assert.deepEqual(servers(JSON.parse(await app(true,wish)("part({prefer:{server:'Japanese'}})"))),['Japanese'])
+ // Only the stream with several tracks has Korean.
+ assert.deepEqual(servers(JSON.parse(await app(false,wish)("part({prefer:{server:'Korean'}})"))),['Korean'])
+})
+test('App: gibt es die gemerkte Sprache nicht, startet ohne lange Pause die beste andere',async()=>{
+ const run=app(false,wish+"has={36:['en']};several=['ja','en'];"+wait(300,"m.dub")),begun=Date.now()
+ const [first]=JSON.parse(await run('part(german)'))
+ assert.deepEqual([first.server,first.partial],['Japanese',true])
+ assert.ok(Date.now()-begun<2500,String(Date.now()-begun))
+})
+test('App: antwortet niemand zur gemerkten Sprache, startet nach sechs Sekunden die beste andere',async()=>{
+ const run=app(false,wish+wait(9000,"m.dub&&want==='de'")+"fetch=(url,{timeout=1}={})=>new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),timeout*1000));"),begun=Date.now()
+ assert.deepEqual(servers(JSON.parse(await run('part(german)'))),['Japanese'])
+ const passed=Date.now()-begun
+ assert.ok(passed>=5900&&passed<7500,String(passed))
+})
+test('App: ohne gemerkte Sprache und ohne acceptsPartial bleibt die Antwort gleich',async()=>{
+ assert.deepEqual(servers(JSON.parse(await app(false,wish+wait(300,"m.dub"))('part()'))),['Japanese'])
+ const old=await app(false,wish)("open('Auto').then(JSON.stringify)")
+ assert.equal(await app(false,wish)("new Provider().findEpisodeServer({...ep,...german},'Auto').then(JSON.stringify)"),old)
+ assert.ok(JSON.parse(old).length>3&&!old.includes('partial'))
+})
+test('App: eine vorbereitete Folge sucht neu, wenn inzwischen eine andere Sprache gewählt ist',async()=>{
+ const run=app(false,wish)
+ assert.deepEqual(servers(JSON.parse(await run('part({ahead:true})'))),['Japanese'])
+ assert.deepEqual(servers(JSON.parse(await run('part(german)'))),['German'])
+})
 // 57 has all twelve episodes that are out, 36 never answers.
 const running="var list=n=>Array.from({length:n},(_,i)=>({number:i+1})),out=12;aniCount=async()=>out;episodeList=async k=>{if(k===57){return list(12)}if(k===114){return list(13)}if(k===123){return list(11)}await new Promise(resolve=>setTimeout(resolve,6000));return []};var show=JSON.stringify([1,'Test','',25,2026,false,1,true]),count=()=>new Provider().findEpisodes(show).then(found=>found.length);"
 test('App: die Liste einer laufenden Serie ist fertig, sobald sie alle erschienenen Folgen hat',async()=>{

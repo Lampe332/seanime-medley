@@ -675,7 +675,8 @@ function knownVoices(m){
  return old?.without&&old.id===m.id&&old.until>Date.now()?old:{id:m.id,until:Date.now()+3*3600_000,from:{},without:[]}
 }
 // `before` holds what an earlier round found. Then only the rest is asked, slow sources included.
-function otherVoices(m,n,first,before){
+// `wish` is looked for before all others. 'all' reports that nobody is left who could have a language.
+function otherVoices(m,n,first,before,wish){
  // Without begun: they are cut off by the clock anyway and keep the full time to find a better picture.
  const found=new Map(before?.found),more=[...(before?.more||[])],drafts=[],dub={...m,dub:true,begun:0,state:{},served:m.dub&&m.served||new Map()}
  const look=async(name,job)=>{const item=await job().catch(()=>null);if(item&&voiceName(item)===name){found.set(name,item)}}
@@ -701,11 +702,18 @@ function otherVoices(m,n,first,before){
  // In Full HD with a few tracks it does.
  const counts=x=>ownTimer||opensFast(x)&&x.height>=1080
  const has=name=>found.has(name)||drafts.some(([own,{quick}])=>own===name&&quick&&voiceName(quick)===name)||[...found.values(),...more].some(item=>counts(item)&&(item.order||[]).some(code=>subtitleLabels[code]===name))
- const wanted=Object.keys(routes).filter(want=>!['auto','sub','ja'].includes(want)&&!found.has(subtitleLabels[want])&&(known.from[want]!==0||before&&slowDubs[want])),leads=want=>mainVoices.includes(subtitleLabels[want])
+ const wanted=Object.keys(routes).filter(want=>!['auto','sub','ja'].includes(want)&&!found.has(subtitleLabels[want])&&(known.from[want]!==0||before&&slowDubs[want])),leads=want=>want===wish||mainVoices.includes(subtitleLabels[want])
  // Streams with many languages fill the gaps. Every site has others, so all of them count.
  // Anikoto is asked for English anyway. Only 30 requests run at a time, so what most viewers want comes first.
- const lead=[...wanted.filter(leads).map(seek),...(found.has('Japanese')?[]:[look('Japanese',()=>m.dub?subtitled(m,n):first)]),
-  ...routes.auto[0].filter(k=>k!==36&&!known.without.includes(k)&&!more.some(item=>item.k===k)).map(k=>resolveOne(k,dub,n,'auto').then(item=>{more.push(item);m.arrived?.(k,'auto',true,item)}).catch(error=>{if(lacks(k,error)){known.without.push(k)}}))]
+ const report=(job,want,spoken=true)=>{void job.then(()=>m.arrived?.('all',want,spoken));return job}
+ const several=()=>routes.auto[0].filter(k=>k!==36&&!known.without.includes(k)&&!more.some(item=>item.k===k)).map(k=>resolveOne(k,dub,n,'auto').then(item=>{more.push(item);m.arrived?.(k,'auto',true,item)}).catch(error=>{if(lacks(k,error)){known.without.push(k)}}))
+ const lead=wanted.filter(leads).sort((a,b)=>Number(b===wish)-Number(a===wish)).map(want=>report(seek(want),want))
+ if(!found.has('Japanese')){lead.push(report(look('Japanese',()=>m.dub?subtitled(m,n):first),'ja',false))}
+ const streams=several()
+ void report(Promise.all(streams),'auto')
+ lead.push(...streams)
+ // The last episode of the show already had nobody with it, or only streams with several tracks have it.
+ if(wish&&wish!=='ja'&&!wanted.includes(wish)){m.arrived?.('all',wish,true)}
  // Settles once the main languages are there or nobody is looking for them any more.
  const main=()=>new Promise(resolve=>{
   const check=()=>{if(mainVoices.every(has)){resolve()}}
@@ -1116,12 +1124,20 @@ function episodeEntries(id,m,list){
 // Seanime Mobile from 4.6.4 on takes the first good picture at once and asks for everything else while it
 // plays. The search goes on in the meantime, the second call only waits for its end.
 const searches=new Map()
+// The language that was picked last. The app sends the name from an earlier answer or the codes of the audio.
+function pickedVoice({prefer}){
+ if(!prefer){return null}
+ const codes=Array.isArray(prefer.audio)?prefer.audio.map(code=>languageCode(String(code))):[]
+ return Object.keys(subtitleLabels).find(code=>subtitleLabels[code]===prefer.server)||codes.find(code=>subtitleLabels[code])||null
+}
+// The app waits eight seconds for that language. Then something else has to start.
+const wishLimit=6000
 function newSearch(episode){
  const own=burned[subtitleWish()]||[],ready=[],answered=new Set()
  let ring=()=>{},seen
- const search={until:Date.now()+60_000,over:false,given:null,decided:null,seen:new Promise(resolve=>{seen=resolve})}
+ const search={until:Date.now()+60_000,over:false,given:null,decided:null,prefer:pickedVoice(episode),wish:null,seen:new Promise(resolve=>{seen=resolve})}
  search.arrived=(k,want,dub,item)=>{answered.add(k+want+dub);if(item){ready.push({item,want,dub,at:Date.now()});seen()}ring()}
- search.follow=(m,first)=>{search.m=m;void first.then(item=>{search.decided=item;ring()},()=>null);ring()}
+ search.follow=(m,first)=>{search.m=m;search.wish=search.prefer===wishes(m)[0]?null:search.prefer;void first.then(item=>{search.decided=item;ring()},()=>null);ring()}
  const good=({item,want,dub,at},rivals,{top={}})=>{
   if(item.commentary||item.k===114||!opensFast(item)||!dub&&!item.ownSubtitles&&!own.includes(item.k)){return false}
   const age=Date.now()-at,passed=Date.now()-search.m.begun,name=heightName(item),pending=(...list)=>list.some(k=>!answered.has(k+want+dub))
@@ -1131,17 +1147,38 @@ function newSearch(episode){
   // A lower picture waits for a sharper one. How long depends on what the last episode of the show had.
   return item.height>=720&&passed>=(top[name]?3500:name==='German'?2500:1800)
  }
+ const best=(list,mine,want)=>fromTelevision(list.map(x=>x.item).reduce((best,item)=>better(item,best,want)?item:best),mine.map(x=>x.item))
+ const inLanguage=(want,dub,known)=>{
+  const mine=ready.filter(x=>x.dub===dub&&x.want===want)
+  // A stream with a few tracks that has German in Full HD counts as well, see inFullHd().
+  const sharp=dub&&want==='de'&&inFullHd({want,languages:['de'],height:1},ready.filter(x=>x.want==='auto').map(({item})=>({...item})))
+  if(sharp?.videoSources&&!mine.some(({item})=>item.height>=1080)){return {mine,item:sharp}}
+  const fine=mine.filter(x=>good(x,mine,known))
+  return {mine,item:fine.length?best(fine,mine,want):null}
+ }
+ // The picked language, also with the switch on Sub: the full list has every dub there, too.
+ // Without an item, `none` tells that nobody has it or that it takes too long.
+ const wished=(want,m,known)=>{
+  const dub=want!=='ja',passed=Date.now()-m.begun,all=answered.has('all'+want+dub),{mine,item}=inLanguage(want,dub,known)
+  if(item){return {item}}
+  if(mine.length&&(all||passed>=3500)){return {item:best(mine,mine,want)}}
+  const waiting=passed<wishLimit&&!(all&&(!dub||answered.has('allautotrue')))
+  if(waiting){return {}}
+  const [stream]=dub?ready.filter(x=>x.want==='auto'&&x.item.order?.includes(want)).map(x=>x.item).sort((a,b)=>lightness(b)-lightness(a)||a.order.length-b.order.length):[]
+  return stream?{item:{...stream,want}}:{none:true}
+ }
  const pick=()=>{
   const {m,decided}=search
   if(!m){return null}
   const known=knownVoices(m)
+  if(search.wish){
+   const {item,none}=wished(search.wish,m,known)
+   if(!none){return item}
+   search.wish=null
+  }
   for(const want of wishes(m)){
-   const dub=m.dub&&want!=='ja',mine=ready.filter(x=>x.dub===dub&&x.want===want)
-   // A stream with a few tracks that has German in Full HD counts as well, see inFullHd().
-   const sharp=dub&&want==='de'&&inFullHd({want,languages:['de'],height:1},ready.filter(x=>x.want==='auto').map(({item})=>({...item})))
-   if(sharp?.videoSources&&!mine.some(({item})=>item.height>=1080)){return sharp}
-   const fine=mine.filter(x=>good(x,mine,known)).map(x=>x.item)
-   if(fine.length){return fromTelevision(fine.reduce((best,item)=>better(item,best,want)?item:best),mine.map(x=>x.item))}
+   const dub=m.dub&&want!=='ja',{mine,item}=inLanguage(want,dub,known)
+   if(item){return item}
    // The next language only starts once nobody has this one, or if that takes too long.
    const none=groups({...m,dub},want).flat().every(k=>answered.has(k+want+dub))
    if(mine.length||!none&&!(m.lacking?.has(want)&&Date.now()-m.begun>=3500)){break}
@@ -1252,7 +1289,8 @@ class Provider{
    searches.delete(episode.id)
    return list||timed(()=>bounded(this.openEpisode(episode,server),25))
   }
-  if(known&&!known.over){return known.answer}
+  // Another language may have been picked since the episode was prepared.
+  if(known&&!known.over&&known.prefer===pickedVoice(episode)){return known.answer}
   const search=newSearch(episode)
   search.all=timed(()=>this.openEpisode(episode,server,search)).finally(()=>{search.over=true})
   const first=search.first().then(async item=>{
@@ -1290,10 +1328,13 @@ class Provider{
    if(m.dub){void subtitled(m,n)}
    search?.follow(m,first)
    // If something else than the comparison chose is playing, it needs the subtitles of the others as well.
-   if(search){search.filled=first.then(item=>search.given&&item&&item.videoSources[0].url!==search.given.videoSources[0].url?addSubtitles(search.given,m,n):null).catch(()=>null)}
-   await bounded(search?Promise.race([first,search.seen]):first,0.7).catch(()=>null)
+   if(search){search.filled=first.then(item=>search.given&&!!search.given.sub===!m.dub&&item&&item.videoSources[0].url!==search.given.videoSources[0].url?addSubtitles(search.given,m,n):null).catch(()=>null)}
+   if(search?.wish){
+    // Chinese and Korean shows list their original sound under that name.
+    void original.then(name=>{if(name!=='Japanese'&&name===subtitleLabels[search.wish]){search.wish=m.dub?'ja':null}})
+   }else{await bounded(search?Promise.race([first,search.seen]):first,0.7).catch(()=>null)}
   }
-  const others=menuWorks?otherVoices(m,n,first):null
+  const others=menuWorks?otherVoices(m,n,first,null,search?.wish):null
   // On a stalled line the first choice may take a minute. Then the episode starts with what is there.
   const over=()=>(Date.now()-begun)/1000
   let late=false,item=null
@@ -1346,8 +1387,11 @@ class Provider{
     if(others.found.has('German')){others.found.set('German',inFullHd(others.found.get('German'),others.more))}
     // What plays already stays in the list, unless there is something sharper.
     if(given&&item&&voiceName(item)===voiceName(given)&&item.height<=given.height&&(given.ownSubtitles||!item.ownSubtitles)){item=given}
+    // The picked language plays while something else is the first choice.
+    if(given&&item&&voiceName(item)!==voiceName(given)&&!(others.found.get(voiceName(given))?.height>given.height)){others.found.set(voiceName(given),given)}
     item||=search?.given||null
-    if(search&&item?.height){const known=knownVoices(m);$store.set('klangspur:voices:'+m.id%16,{...known,top:{...known.top,[heightName(item)]:item.height}})}
+    const tops=search?[item,others.found.get(subtitleLabels[search.prefer])].filter(x=>x?.height):[]
+    if(tops.length){const known=knownVoices(m);$store.set('klangspur:voices:'+m.id%16,{...known,top:{...known.top,...Object.fromEntries(tops.map(x=>[heightName(x),x.height]))}})}
     // A language that only streams with several tracks have comes from the lightest of them.
     const lightest=others.more.toSorted((a,b)=>lightness(b)-lightness(a)||(a.order||[]).length-(b.order||[]).length)
     const all=mobileMenu(voiceList(m,item,others.found,lightest,origin))
