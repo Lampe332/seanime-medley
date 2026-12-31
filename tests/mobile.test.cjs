@@ -153,17 +153,18 @@ test('App: Deutsch in 1080p aus wenigen Tonspuren hält die anderen Sprachen nic
  assert.deepEqual([await run(['ja','en','de']),await run(['ja','en','ko','fr','de'])],['fertig','wartet'])
 })
 // The first call answers with one source, the second one with everything the same search found.
-const slow="var asked=0,free,held=new Promise(resolve=>{free=resolve}),plain=resolveOne;resolveOne=async(k,m,n,want)=>{asked++;if(m.dub&&!(k===34&&want==='de')){await held}return plain(k,m,n,want)};var part=(extra={})=>new Provider().findEpisodeServer({...ep,acceptsPartial:true,...extra},'Auto')"
+const slow="var asked=0,german=0,free,held=new Promise(resolve=>{free=resolve}),plain=resolveOne;resolveOne=async(k,m,n,want)=>{asked++;german+=Number(k===34&&want==='de');if(m.dub&&!(k===34&&want==='de')){await held}return plain(k,m,n,want)};var part=(extra={})=>new Provider().findEpisodeServer({...ep,acceptsPartial:true,...extra},'Auto')"
 test('App: die erste gute Quelle startet sofort, der zweite Ruf setzt dieselbe Suche fort',async()=>{
  const run=app(true,slow),first=JSON.parse(await run("part().then(JSON.stringify)"))
  assert.deepEqual([servers(first),first[0].partial,first[0].videoSources[0].url],[['German'],true,'https://a.example/34de.m3u8'])
- run('var before=asked;var rest=part({complete:true});free()')
+ const asked=run('german')
+ run('var rest=part({complete:true});free()')
  const all=JSON.parse(await run('rest.then(JSON.stringify)'))
  assert.deepEqual(servers(all),['German','English','Japanese','Korean','Spanish'])
  assert.equal(all[0].videoSources[0].url,first[0].videoSources[0].url)
  assert.ok(all.every(entry=>!('partial' in entry)))
- // Every source was asked once per language, a new search would ask AniWorld for German again.
- assert.equal(run("searches.size"),0)
+ // A new search would ask AniWorld for German again.
+ assert.deepEqual([run('german'),run('searches.size')],[asked,0])
 })
 test('App: ohne acceptsPartial kommen weiter alle Sprachen in einer Antwort',async()=>{
  const run=app(true,slow)
@@ -193,4 +194,14 @@ test('App: ein kleines Bild startet nicht vor einem scharfen, außer die Folge d
 test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',async()=>{
  const late="has={57:['de'],36:['en']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57&&m.dub){await new Promise(resolve=>setTimeout(resolve,300))}return plain(k,m,n,want)};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
  assert.deepEqual(servers(JSON.parse(await app(true,late)('part()'))),['German'])
+})
+test('PC: ab der zweiten Folge endet das Warten, sobald alle Sprachen der letzten da sind',async()=>{
+ // Nobody ever answers for Portuguese. Spanish takes a moment and has to be in the menu all the same.
+ // Seanime's fetch lets other work run in between, without that the timer below would never fire.
+ const run=app(true,"var web=fetch;fetch=async(...a)=>{await new Promise(done=>setTimeout(done,1));return web(...a)};var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(want==='pt'){return new Promise(()=>{})}if(want==='es'){await new Promise(done=>setTimeout(done,700))}return plain(k,m,n,want)};var play=n=>new Provider().findEpisodeServer({number:n,id:ep.id.replace(/1]$/,n+']')},'Auto').then(()=>[...$store.get(menuKey({number:n,id:ep.id.replace(/1]$/,n+']')})).list].join())",true)
+ const timed=async n=>{const from=Date.now(),answer=await run('play('+n+')');return [Date.now()-from,answer]}
+ const [slow,before]=await timed(1),[fast,after]=await timed(2)
+ assert.match(before,/Spanish/)
+ assert.equal(after,before)
+ assert.ok(slow>2500&&fast>=700&&fast<2000,slow+' '+fast)
 })
