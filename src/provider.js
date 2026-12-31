@@ -1128,7 +1128,8 @@ const searches=new Map()
 function pickedVoice({prefer}){
  if(!prefer){return null}
  const codes=Array.isArray(prefer.audio)?prefer.audio.map(code=>languageCode(String(code))):[]
- return Object.keys(subtitleLabels).find(code=>subtitleLabels[code]===prefer.server)||codes.find(code=>subtitleLabels[code])||null
+ // The language heard in this very show beats the server, which the app keeps for all shows.
+ return codes.find(code=>subtitleLabels[code])||Object.keys(subtitleLabels).find(code=>subtitleLabels[code]===prefer.server)||null
 }
 // The app waits eight seconds for that language. Then something else has to start.
 const wishLimit=6000

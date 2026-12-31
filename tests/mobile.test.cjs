@@ -199,7 +199,7 @@ test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',as
 const wish="$store.set=(set=>(k,v)=>set(k,v&&JSON.parse(JSON.stringify(v))))($store.set);var part=extra=>new Provider().findEpisodeServer({...ep,acceptsPartial:true,...extra},'Auto').then(JSON.stringify),german={prefer:{server:'German',audio:['de']}};"
 const wait=(ms,when)=>"var before=resolveOne;resolveOne=async(k,m,n,want)=>{if("+when+"){await new Promise(resolve=>setTimeout(resolve,"+ms+"))}return before(k,m,n,want)};"
 test('App: die gemerkte Sprache startet auch mit dem Schalter auf Sub, die volle Liste behält ihre Quelle',async()=>{
- for(const prefer of ["{server:'German'}","{audio:['ger']}","{server:'Auto',audio:['de-DE']}"]){
+ for(const prefer of ["{server:'German'}","{audio:['ger']}","{server:'Auto',audio:['de-DE']}","{server:'Spanish',audio:['de']}"]){
   const run=app(false,wish+wait(400,"k===34"))
   const [first,...more]=JSON.parse(await run('part({prefer:'+prefer+'})'))
   assert.deepEqual([first.server,first.partial,first.videoSources[0].url,more.length],['German',true,'https://a.example/34de.m3u8',0])
