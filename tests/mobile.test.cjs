@@ -191,6 +191,12 @@ test('App: ein kleines Bild startet nicht vor einem scharfen, außer die Folge d
  assert.match(JSON.parse(await app(true,low)('part()'))[0].videoSources[0].url,/32de/)
  assert.match(JSON.parse(await app(true,low+"$store.set('klangspur:voices:1',{id:1,until:Date.now()+1e6,from:{},without:[],top:{German:720}})")('part()'))[0].videoSources[0].url,/34de/)
 })
+test('Die Folgennummern einer langen Serie passen in den Seitenspeicher, die Nummern bleiben',()=>{
+ const zip={mappings:{mal_id:21},images:[1],episodes:Object.fromEntries(Array.from({length:1180},(_,i)=>[i+1,{episodeNumber:i+1,title:{en:'T'+i},overview:'x'.repeat(1000),image:'i'}]))}
+ const text=app(true)('onlyNumbers('+JSON.stringify(JSON.stringify(zip))+')'),kept=JSON.parse(text)
+ assert.ok(text.length<400_000)
+ assert.deepEqual([kept.mappings.mal_id,kept.episodes[1180].episodeNumber,kept.episodes[1180].title.en,kept.episodes[1].overview],[21,1180,'T1179',undefined])
+})
 test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',async()=>{
  const late="has={57:['de'],36:['en']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57&&m.dub){await new Promise(resolve=>setTimeout(resolve,300))}return plain(k,m,n,want)};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
  assert.deepEqual(servers(JSON.parse(await app(true,late)('part()'))),['German'])

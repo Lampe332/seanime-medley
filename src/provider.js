@@ -195,7 +195,7 @@ async function compareGroup(group,m,n,want,fast){
 }
 // These have a list of their own for each dub language.
 const perLanguage=[4,12,57]
-const loading=new Map()
+const loading=new Map(),parsed=new Map()
 async function episodeList(k,m,n,want=targetLanguage(m)){
  if(typeof $store==='undefined'){return loadEpisodes(k,m,want)}
  const key='klangspur:episodes:'+k+':'+(m.dub&&perLanguage.includes(k)||k===4?want:m.dub)+':'+m.id%4
@@ -203,7 +203,9 @@ async function episodeList(k,m,n,want=targetLanguage(m)){
  const entry=$store.get(key)
  // The list itself is fresh after ten minutes, an episode that starts only needs its entry.
  if(entry&&entry.identity===identity&&entry.until>Date.now()&&(n||!(entry.fresh<Date.now()))){
-  const list=JSON.parse(entry.data)
+  // A start asks for the same lists dozens of times, with a thousand episodes each that adds up.
+  const same=parsed.get(key),list=same?.until===entry.until&&same.identity===identity?same.list:JSON.parse(entry.data)
+  parsed.set(key,{identity,until:entry.until,list})
   if(!list){throw missing()}
   if(!n||list.some(ep=>ep.number===n)){return list}
  }

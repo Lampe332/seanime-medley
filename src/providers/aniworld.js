@@ -61,6 +61,8 @@ async function once(name,load,read){
 const titles={eng:/episode-title-eng"[^>]*title="([^"]*)"/,ger:/episode-title-ger"[^>]*title="([^"]*)"/}
 // One season page: the show's name, year and IMDb number, its seasons and episodes.
 function readShow(html){
+ // The links to the seasons stand above the episodes. A page has up to a million characters.
+ const at=html.indexOf('<tr'),top=at<0?html:html.slice(0,at)
  const rows=[]
  for(const part of html.split('<tr').slice(1)){
   const path=/\/anime\/[^/'"]+\/staffel-\d+\/episode-\d+/.exec(part)?.[0]
@@ -72,7 +74,7 @@ function readShow(html){
    dub:chips.some(chip=>chip.startsWith('dub')),sub:chips.some(chip=>chip.startsWith('sub')),coming:/class="[^"]*\bupcoming\b/.test(part.slice(0,300))})
  }
  return {rows,name:plain(/<h1[^>]*>([^<]*)</.exec(html)?.[1]),year:Number(/href="\/jahr\/(\d{4})"/.exec(html)?.[1]),
-  imdb:/imdb\.com\/title\/(tt\d+)/.exec(html)?.[1],seasons:[...new Set([...html.matchAll(/href="\/anime\/[^"/]+\/staffel-(\d+)"/g)].map(m=>Number(m[1])))].sort((a,b)=>a-b)}
+  imdb:/imdb\.com\/title\/(tt\d+)/.exec(html)?.[1],seasons:[...new Set([...top.matchAll(/href="\/anime\/[^"/]+\/staffel-(\d+)"/g)].map(m=>Number(m[1])))].sort((a,b)=>a-b)}
 }
 // AniWorld counts the halves of a long episode as two, the note "[Episode 12]" has the real number.
 // Null unless every row has a note and they run upwards from 1. An episode in parts is left out,

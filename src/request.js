@@ -32,10 +32,21 @@ async function sharedPage(key,load){
     return {...page,text:async()=>page.raw,json:async()=>JSON.parse(page.raw)}
   }catch(error){open.delete(key);throw error}
 }
+// A show with a thousand episodes is 1.6 million characters there, most of it descriptions that nobody reads. Every
+// source that counts its episodes loaded and parsed all of it again, as it was too long to be kept.
+function onlyNumbers(raw){
+  if(raw.length<50_000){return raw}
+  try{
+    const data=JSON.parse(raw)
+    for(const ep of Object.values(data.episodes||{})){for(const name of ['overview','summary','image','rating']){delete ep[name]}}
+    delete data.images
+    return JSON.stringify(data)
+  }catch{return raw}
+}
 async function readPage(key,load){
   const store=typeof $store==='undefined'?null:$store,slot=pageSlot(key),old=store?.get(slot)
   if(old&&old.key===key&&old.until>Date.now()){return {ok:true,status:200,url:old.url,headers:{},raw:old.raw}}
-  const res=await load(),raw=await res.text()
+  const res=await load(),body=await res.text(),raw=key.startsWith('https://api.ani.zip/')&&res.status===200?onlyNumbers(body):body
   if(store&&res.status===200&&raw.length<=400_000){store.set(slot,{key,until:Date.now()+120_000,url:res.url,raw})}
   return {ok:res.ok,status:res.status,url:res.url,headers:res.headers,raw}
 }

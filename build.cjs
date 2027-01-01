@@ -44,6 +44,49 @@ for(const i of [57,24,32,34,58,12,20,4,9,7,21,13,33,36,101,102,103,104,105,106,1
   if(s.split(all).length!==2){throw Error('AnimeUnity titles changed')}
   s=s.replace(all,()=>'...(query.media?.synonyms ?? []).slice(0, 6)')
  }
+ if(i===21){
+  // The page's data is one attribute, reading the whole page for it holds up every other answer on a phone.
+  for(const [page,times] of [["LoadDoc(pageHtml)('#app').attr(\"data-page\")",1],["LoadDoc(freshPageHtml)('#app').attr(\"data-page\")",1]]){
+   if(s.split(page).length!==times+1){throw Error('AnimeUnity page data changed')}
+   s=s.replace(page,()=>'pageAttribute('+/\((\w+)\)/.exec(page)[1]+')')
+  }
+  for(const page of ['response','page']){
+   const long=new RegExp('const \\$ = LoadDoc\\('+page+'\\);\\s*const pageData = \\$\\(.#app.\\)\\.attr\\("data-page"\\);')
+   if(!long.test(s)){throw Error('AnimeUnity page data changed')}
+   s=s.replace(long,()=>'const pageData = pageAttribute('+page+');')
+  }
+  s+=`
+function pageAttribute(html: string): string | undefined {
+  const from = html.indexOf('data-page="'), to = html.indexOf('"', from + 11);
+  if (from < 0 || to < 0) return LoadDoc(html)('#app').attr("data-page");
+  return html.slice(from + 11, to).replace(/&quot;/g, '"').replace(/&#0?39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+}
+`
+ }
+ if(i===13){
+  // Half a megabyte per page, read twice as a whole, took a phone longer than everything before the first picture.
+  const swap=(from,to)=>{if(s.split(from).length!==2){throw Error('AnimeSaturn pages changed')}s=s.replace(from,()=>to)}
+  swap('let $ = LoadDoc(html);','let $ = LoadDoc(resultsOf(html));')
+  swap('getPageNumbers(html);','getPageNumbers(pageLinks(html));')
+  swap('const $ = LoadDoc(html);\n\n    const episodes: EpisodeDetails[] = [];','const $ = LoadDoc(tilesOf(html));\n\n    const episodes: EpisodeDetails[] = [];')
+  // Scores under the limit are dropped anyway, such a difference in length alone is enough for that.
+  swap('  const distance = levenshteinDistance(a, b);','  if (a === b) return 1;\n  if (Math.min(a.length, b.length) < 0.69 * Math.max(a.length, b.length)) return 0;\n  const distance = levenshteinDistance(a, b);')
+  s+=`
+function resultsOf(html: string): string {
+  const from = html.indexOf('<div class="rail">'), to = html.indexOf('<nav', from);
+  return from < 0 ? html : html.slice(from, to < 0 ? html.indexOf('</section>', from) + 1 || undefined : to);
+}
+function pageLinks(html: string): string {
+  const at = html.indexOf('class="page-num');
+  if (at < 0) return ' ';
+  const from = html.lastIndexOf('<nav', at), to = html.indexOf('</nav>', at);
+  return from < 0 || to < 0 ? html : html.slice(from, to);
+}
+function tilesOf(html: string): string {
+  return (html.match(/<a\\b[^>]*\\bep-tile\\b[^>]*>/g) || [html]).join('</a>');
+}
+`
+ }
  if(i===9){
   // Never switch the requested dub/sub tab inside AnimeGG.
   const start=s.indexOf('// Fall back to the other audio track')
