@@ -251,6 +251,60 @@ test('App: eine vorbereitete Folge sucht neu, wenn inzwischen eine andere Sprach
  assert.deepEqual(servers(JSON.parse(await run('part({ahead:true})'))),['Japanese'])
  assert.deepEqual(servers(JSON.parse(await run('part(german)'))),['German'])
 })
+// A download asks for one language. `asked` holds every language that was looked for.
+const saves="var asked=new Set(),known=resolveOne;resolveOne=async(k,m,n,want)=>{asked.add(m.dub?want:'sub');return known(k,m,n,want)};var save=extra=>new Provider().findEpisodeServer({...ep,saves:true,...extra},'Auto').then(JSON.stringify);"
+// The clock's address never answers, as in a real network.
+const clock="fetch=(real=>(url,cfg={})=>url.includes('192.0.2.1')?new Promise((_,no)=>setTimeout(()=>no(Error('timeout')),cfg.timeout*1000)):real(url,cfg))(fetch);"
+const urls=answer=>answer.map(entry=>entry.videoSources[0].url.slice(18,-5))
+test('App: ein Download sucht nur die gewählte Sprache, auch mit dem Schalter auf Sub',async()=>{
+ for(const [dub,name,first,looked] of [[true,'German','34de',['de']],[false,'German','34de',['de']],[true,'English','36en',['en']],[true,'Japanese','57ja',['sub']],[false,'Korean','57multi',['ko']]]){
+  const run=app(dub,"var plain=resolveOne;resolveOne=(k,m,n,want)=>k===57&&m.dub&&want==='ko'?{...stream(k,'multi',false,several),want}:plain(k,m,n,want);"+saves)
+  const all=JSON.parse(await run(`save({prefer:{server:'${name}'}})`))
+  assert.deepEqual([servers(all),urls(all),run('[...asked].join()')],[[name],[first],looked.join()])
+  assert.ok(!('partial' in all[0]))
+ }
+})
+test('App: ein Download ohne gewählte Sprache nimmt die erste aus den Einstellungen',async()=>{
+ for(const extra of ['{}',"{prefer:{server:'Auto'}}"]){
+  for(const [dub,name] of [[true,'German'],[false,'Japanese']]){
+   const run=app(dub,saves),all=JSON.parse(await run(`save(${extra})`))
+   assert.deepEqual([servers(all),run('asked.size')],[[name],1])
+  }
+ }
+ assert.deepEqual(servers(JSON.parse(await app(true,"has={36:['en']};several=[];"+saves)('save()'))),['English'])
+})
+test('App: fehlt die Sprache eines Downloads, kommt die volle Liste wie bisher',async()=>{
+ const all=await app(true,saves)("save({prefer:{server:'Polish'}})")
+ assert.equal(all,await app(true)("open('Auto').then(JSON.stringify)"))
+ assert.ok(JSON.parse(all).length>3)
+})
+test('App: ein Download bekommt höchstens zwei Ersatzquellen derselben Sprache, langsame halten ihn nicht auf',async()=>{
+ const run=app(false,"resolveOne=async(k,m,n,want)=>{if(!m.dub&&[57,36,114,123].includes(k)){return stream(k,'ja',true)}if(m.dub&&k===34){return stream(k,'de',false)}if(m.dub&&k===32){return new Promise(()=>{})}throw Error('fehlt')};"+clock+saves)
+ const all=JSON.parse(await run("save({prefer:{server:'Japanese'}})"))
+ assert.deepEqual([servers(all),new Set(urls(all)).size],[['Japanese','Japanese','Japanese'],3])
+ assert.ok(all.every(entry=>!('partial' in entry)))
+ const begun=Date.now()
+ assert.deepEqual(urls(JSON.parse(await run("save({prefer:{server:'German'}})"))),['34de'])
+ assert.ok(Date.now()-begun<2000,String(Date.now()-begun))
+ // English has one source in front, the next ones are asked along with it.
+ const two=app(true,"has={36:['en'],57:['en']};several=[];"+saves)
+ assert.deepEqual(urls(JSON.parse(await two("save({prefer:{server:'English'}})"))),['36en','57en'])
+})
+test('App: ein kleines deutsches Bild weicht beim Download einem scharfen mit wenigen Tonspuren, es bleibt als Ersatz',async()=>{
+ const low=tracks=>app(true,`resolveOne=async(k,m,n,want)=>{if(m.dub&&k===34){return stream(k,'de',false,[],720)}if(m.dub&&k===123&&want==='de'){return {...stream(k,'multi',false,${JSON.stringify(tracks)}),want}}throw Error('fehlt')};`+saves)("save({prefer:{server:'German'}})")
+ assert.deepEqual(urls(JSON.parse(await low(['ja','de']))),['123multi','34de'])
+ assert.deepEqual(urls(JSON.parse(await low(['ja','de','en','fr']))),['34de','123multi'])
+})
+test('App: das Ende eines Downloads nimmt einer laufenden Suche nicht die Anfragen',async()=>{
+ const run=app(true,clock+slow)
+ await run('part()')
+ await run("new Provider().findEpisodeServer({...ep,saves:true,prefer:{server:'German'}},'Auto')")
+ await run("publicRequest('https://a.example/x',{})")
+ run('free()')
+ assert.deepEqual(servers(JSON.parse(await run("part({complete:true}).then(JSON.stringify)"))),['German','English','Japanese','Korean','Spanish'])
+ await run("new Provider().findEpisodeServer({...ep,saves:true},'Auto')")
+ await assert.rejects(run("publicRequest('https://a.example/x',{})"),/timeout/)
+})
 // 57 has all twelve episodes that are out, 36 never answers.
 const running="var list=n=>Array.from({length:n},(_,i)=>({number:i+1})),out=12;aniCount=async()=>out;episodeList=async k=>{if(k===57){return list(12)}if(k===114){return list(13)}if(k===123){return list(11)}await new Promise(resolve=>setTimeout(resolve,6000));return []};var show=JSON.stringify([1,'Test','',25,2026,false,1,true]),count=()=>new Provider().findEpisodes(show).then(found=>found.length);"
 test('App: die Liste einer laufenden Serie ist fertig, sobald sie alle erschienenen Folgen hat',async()=>{

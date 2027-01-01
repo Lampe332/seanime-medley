@@ -74,6 +74,8 @@ function preference(name='audio',fallback='ja'){
 // What was picked in the player goes first for that show.
 function wishes(m){
  if(!m.dub){return ['ja']}
+ // A download needs one language, see saveEpisode().
+ if(m.only){return [m.only]}
  const list=[...(m.picked?[m.picked]:[]),preference(),preference('audio2','en'),preference('audio3','ja')]
  const order=[...new Set(list.flatMap(k=>k==='none'?[]:[k==='fast'?'auto':k]))]
  // Seanime Mobile has a switch for Sub and Dub. Dub with Japanese first would be the same as Sub.
@@ -1212,12 +1214,50 @@ function newSearch(episode){
  return search
 }
 function heightName(item){return (item.sub?'sub ':'')+voiceName(item)}
-async function firstEntry(m,item){
+async function oneEntry(m,item){
  // A track with a handful of lines must not pass for the subtitles.
  const marked=item.sub?await bounded(markSigns(item,startsOf(item)),0.8).catch(()=>item):item
  const name=voiceName(marked)==='Japanese'&&marked.sub&&!marked.languages.includes('ja')?await bounded(originalVoice(m),0.4).catch(()=>'Japanese'):voiceName(marked)
- return {...mobileMenu([[name,marked]])[0],partial:true}
+ return mobileMenu([[name,marked]])[0]
 }
+// A download of Seanime Mobile plays one language, so nobody looks for the others. That is a fraction of the
+// requests. Null if nobody has the language.
+async function savedEntries(episode){
+ const [id,n]=JSON.parse(episode.id);valid(n===episode.number&&Number.isInteger(n)&&n>0)
+ const show=chosen(decode(id)),picked=pickedVoice(episode)
+ // Chinese and Korean shows list their original sound under that name.
+ const origin=picked&&['zh','ko'].includes(picked)&&await bounded(originalVoice(show),2).catch(()=>null)
+ const want=origin&&origin===subtitleLabels[picked]?'ja':picked
+ const m={...show,...(want?{dub:want!=='ja',only:want}:{}),state:{skipped:false},served:new Map(),begun:Date.now()}
+ const ready=[],answered=new Set();let ring=()=>{},sharper
+ m.arrived=(k,lang,dub,item)=>{
+  answered.add(k)
+  if(item){ready.push(item)}
+  // Streams with a few tracks are often sharper than a small German picture, see inFullHd().
+  if(item&&!sharper&&voiceName(item)==='German'&&item.height&&item.height<1080){sharper=compareGroup(groups(m,'de').at(-1),m,n,'de',false).catch(()=>null)}
+  ring()
+ }
+ // A language with a single source in front would have nothing to fall back on.
+ const [lead,...rest]=groups(m),spare=m.dub&&lead.length<2?rest.flat().slice(0,2):[]
+ if(spare.length){void compareGroup(spare,{...m},n,wishes(m)[0],false).catch(()=>null)}
+ let item=await pickSource(m,n)
+ if(!item){return null}
+ const name=voiceName(item)
+ if(sharper&&item.height<1080){
+  await bounded(sharper,spareTime(m,3,7)).catch(()=>null)
+  const sharp=inFullHd(item,ready)
+  if(sharp!==item){item=await addSubtitles(sharp,m,n).catch(()=>sharp)}
+ }
+ // The app moves on to these if the first one refuses. Only what is here or about to answer counts.
+ const others=()=>ready.filter((x,i)=>x.k!==item.k&&!x.commentary&&!!x.sub===!!item.sub&&voiceName(x)===name&&ready.findIndex(y=>y.k===x.k&&voiceName(y)===name)===i)
+ const code=item.sub?'ja':item.want,rivals=[...(groups(m,code).find(group=>group.includes(item.k))||[]),...spare],end=Date.now()+1000
+ while(!others().length&&Date.now()<end&&rivals.some(k=>k!==item.k&&!answered.has(k))){
+  await bounded(new Promise(resolve=>{ring=resolve}),0.3).catch(()=>null)
+ }
+ const spares=others().sort((a,b)=>better(a,b,code)?-1:1).slice(0,2)
+ return Promise.all([item,...spares].map(x=>oneEntry(m,x)))
+}
+let saving=0
 // Seconds until an episode has to start.
 const startLimit=9
 class Provider{
@@ -1286,10 +1326,25 @@ class Provider{
   const at=places.indexOf(server)
   // An error after 25 seconds can be tried again, the app itself would only give up after a minute.
   if(at<1&&!ownTimer&&episode.acceptsPartial&&typeof $store!=='undefined'){return this.inParts(episode,server)}
+  if(at<1&&!ownTimer&&episode.saves&&typeof $store!=='undefined'){return timed(()=>bounded(this.saveEpisode(episode,server),25))}
   if(at<1){return timed(()=>ownTimer?this.openEpisode(episode,server):bounded(this.openEpisode(episode,server),25))}
   const menu=typeof $store==='undefined'?null:$store.get(menuKey(episode))
   valid(menu&&menu.id===episode.id&&menu.until>Date.now()&&menu.list[at])
   return JSON.parse(menu.list[at])
+ }
+ async saveEpisode(episode,server){
+  const turn=mobile.turn
+  saving++
+  try{
+   const list=await bounded(savedEntries(episode),10).catch(()=>null)
+   // Without the language the answer stays what it was before.
+   if(!list){return await this.openEpisode(episode,server)}
+   return list
+  }finally{
+   saving--
+   // What is still on its way is not needed, unless an episode that plays or saves waits for its own answers.
+   if(mobile.turn===turn&&!saving&&![...searches.values()].some(search=>!search.over)){mobile.until=1}
+  }
  }
  async inParts(episode,server){
   const old=searches.get(episode.id),known=old?.until>Date.now()?old:null
@@ -1306,7 +1361,7 @@ class Provider{
   const first=search.first().then(async item=>{
    if(!item){return search.all}
    search.given=item
-   return [await firstEntry(search.m,item)]
+   return [{...await oneEntry(search.m,item),partial:true}]
   }).catch(()=>search.all)
   search.answer=bounded(Promise.race([first,search.all]),25)
   return search.answer
