@@ -197,6 +197,12 @@ test('Die Folgennummern einer langen Serie passen in den Seitenspeicher, die Num
  assert.ok(text.length<400_000)
  assert.deepEqual([kept.mappings.mal_id,kept.episodes[1180].episodeNumber,kept.episodes[1180].title.en,kept.episodes[1].overview],[21,1180,'T1179',undefined])
 })
+test('App: hat niemand sonst Deutsch, wartet das kleine Bild nicht die ganze Frist',async()=>{
+ const low="has={34:['de']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{const item=await plain(k,m,n,want);return k===34?{...item,height:720}:item};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
+ const run=app(true,low),begun=Date.now()
+ assert.match(JSON.parse(await run('part()'))[0].videoSources[0].url,/34de/)
+ assert.ok(Date.now()-begun<1500,String(Date.now()-begun))
+})
 test('App: die zweite Wunschsprache startet erst, wenn niemand die erste hat',async()=>{
  const late="has={57:['de'],36:['en']};several=[];var plain=resolveOne;resolveOne=async(k,m,n,want)=>{if(k===57&&m.dub){await new Promise(resolve=>setTimeout(resolve,300))}return plain(k,m,n,want)};var part=()=>new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify);"
  assert.deepEqual(servers(JSON.parse(await app(true,late)('part()'))),['German'])

@@ -336,7 +336,7 @@ const severalTracks=x=>(x.order||[]).length>1
 const lightness=x=>ownTimer||!opensFast(x)||x.height<720?0:(x.height<1080?1:3)+Number(!severalTracks(x))
 function better(a,b,want){
  if(!b){return true}
- const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),lightness(x),want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,x.bandwidth]
+ const rank=x=>[Number(!x.commentary),Number(!!x.ownSubtitles),lightness(x),want==='auto'?x.languages.length:Number(x.languages.includes(want)),x.height,ownTimer?0:-(x.order||[]).length,x.bandwidth]
  const left=rank(a),right=rank(b)
  for(let i=0;i<left.length;i++){if(left[i]!==right[i]){return left[i]>right[i]}}
  return false
@@ -678,7 +678,7 @@ function knownVoices(m){
 }
 // `before` holds what an earlier round found. Then only the rest is asked, slow sources included.
 // `wish` is looked for before all others. 'all' reports that nobody is left who could have a language.
-function otherVoices(m,n,first,before,wish){
+function otherVoices(m,n,first,before,wish,started){
  // Without begun: they are cut off by the clock anyway and keep the full time to find a better picture.
  const found=new Map(before?.found),more=[...(before?.more||[])],drafts=[],dub={...m,dub:true,begun:0,state:{},served:m.dub&&m.served||new Map()}
  const look=async(name,job)=>{const item=await job().catch(()=>null);if(item&&voiceName(item)===name){found.set(name,item)}}
@@ -723,8 +723,9 @@ function otherVoices(m,n,first,before,wish){
   lead.forEach(job=>job.then(check))
   void Promise.all(lead).then(resolve)
  })
- // A phone works through all answers one by one. The main languages would wait for forty other sources there.
- const turn=ownTimer?null:bounded(main(),2.5).catch(()=>null)
+ // A phone works through all answers one by one. The first picture and the main languages would wait for
+ // forty other sources there.
+ const turn=ownTimer?null:bounded(Promise.all([main(),started]),2.5).catch(()=>null)
  const seen=wanted.filter(want=>!leads(want)&&known.from[want]),later=new Map(wanted.filter(want=>!leads(want)).map(want=>[want,turn?turn.then(()=>seek(want)):seek(want)]))
  const jobs=[...lead,...later.values()]
  // Settles once everything that the last episode of the show had is there. Null for a show without one.
@@ -1137,18 +1138,23 @@ function pickedVoice({prefer}){
 const wishLimit=6000
 function newSearch(episode){
  const own=burned[subtitleWish()]||[],ready=[],answered=new Set()
- let ring=()=>{},seen
- const search={until:Date.now()+60_000,over:false,given:null,decided:null,prefer:pickedVoice(episode),wish:null,seen:new Promise(resolve=>{seen=resolve})}
+ let ring=()=>{},seen,start
+ const search={until:Date.now()+60_000,over:false,given:null,decided:null,prefer:pickedVoice(episode),wish:null,seen:new Promise(resolve=>{seen=resolve}),started:new Promise(resolve=>{start=resolve})}
  search.arrived=(k,want,dub,item)=>{answered.add(k+want+dub);if(item){ready.push({item,want,dub,at:Date.now()});seen()}ring()}
  search.follow=(m,first)=>{search.m=m;search.wish=search.prefer===wishes(m)[0]?null:search.prefer;void first.then(item=>{search.decided=item;ring()},()=>null);ring()}
- const good=({item,want,dub,at},rivals,{top={}})=>{
+ // Whether a sharper picture can still come: from the language's own sources or as a stream with a few tracks. Of
+ // those with several only Anikage opens fast enough, the others do not count, see inFullHd().
+ const sharper=(want,dub,{without=[]})=>!answered.has('all'+want+dub)||dub&&!without.includes(123)&&!answered.has('123autotrue')&&!answered.has('allautotrue')
+ const good=({item,want,dub,at},rivals,known)=>{
+  const {top={},starts={}}=known
   if(item.commentary||item.k===114||!opensFast(item)||!dub&&!item.ownSubtitles&&!own.includes(item.k)){return false}
   const age=Date.now()-at,passed=Date.now()-search.m.begun,name=heightName(item),pending=(...list)=>list.some(k=>!answered.has(k+want+dub))
   // Switchable subtitles are nicer than burned-in ones, AniWorld is better than AnimeToast, see fromTelevision().
-  if(!dub&&!item.ownSubtitles&&age<500&&pending(57,36)||dub&&item.k===32&&age<800&&pending(34)){return false}
+  // What the last episode started with does not wait again.
+  if(!dub&&!item.ownSubtitles&&age<250&&starts[name]!==item.k&&pending(57,36)||dub&&item.k===32&&age<800&&pending(34)){return false}
   if(item.height>=1080||item.height>=top[name]){return true}
   // A lower picture waits for a sharper one. How long depends on what the last episode of the show had.
-  return item.height>=720&&passed>=(top[name]?3500:name==='German'?2500:1800)
+  return item.height>=720&&(passed>=(top[name]?3500:name==='German'?2500:1800)||!sharper(want,dub,known))
  }
  const best=(list,mine,want)=>fromTelevision(list.map(x=>x.item).reduce((best,item)=>better(item,best,want)?item:best),mine.map(x=>x.item))
  const inLanguage=(want,dub,known)=>{
@@ -1188,13 +1194,14 @@ function newSearch(episode){
   }
   // The comparison is over. Only German can still get sharper.
   const late=decided&&heightName(decided)==='German'&&!(decided.height>=1080||decided.height>=known.top?.German)
-  return decided&&(!late||Date.now()-m.begun>=(known.top?.German?3500:2500))?decided:null
+  return decided&&(!late||!sharper('de',true,known)||Date.now()-m.begun>=(known.top?.German?3500:2500))?decided:null
  }
  search.first=async()=>{
   while(!search.over){
    const item=pick()
-   if(item){return item}
-   await bounded(new Promise(resolve=>{ring=resolve}),0.5).catch(()=>null)
+   if(item){start();return item}
+   // Every answer of any source ends the wait, and a picture may only be short of a moment.
+   await bounded(new Promise(resolve=>{ring=resolve}),0.1).catch(()=>null)
   }
   return null
  }
@@ -1337,7 +1344,7 @@ class Provider{
     void original.then(name=>{if(name!=='Japanese'&&name===subtitleLabels[search.wish]){search.wish=m.dub?'ja':null}})
    }else{await bounded(search?Promise.race([first,search.seen]):first,0.7).catch(()=>null)}
   }
-  const others=menuWorks?otherVoices(m,n,first,null,search?.wish):null
+  const others=menuWorks?otherVoices(m,n,first,null,search?.wish,search?.started):null
   // On a stalled line the first choice may take a minute. Then the episode starts with what is there.
   const over=()=>(Date.now()-begun)/1000
   let late=false,item=null
@@ -1394,7 +1401,7 @@ class Provider{
     if(given&&item&&voiceName(item)!==voiceName(given)&&!(others.found.get(voiceName(given))?.height>given.height)){others.found.set(voiceName(given),given)}
     item||=search?.given||null
     const tops=search?[item,others.found.get(subtitleLabels[search.prefer])].filter(x=>x?.height):[]
-    if(tops.length){const known=knownVoices(m);$store.set('klangspur:voices:'+m.id%16,{...known,top:{...known.top,...Object.fromEntries(tops.map(x=>[heightName(x),x.height]))}})}
+    if(tops.length){const known=knownVoices(m);$store.set('klangspur:voices:'+m.id%16,{...known,top:{...known.top,...Object.fromEntries(tops.map(x=>[heightName(x),x.height]))},starts:{...known.starts,...(search.given?{[heightName(search.given)]:search.given.k}:{})}})}
     // A language that only streams with several tracks have comes from the lightest of them.
     const lightest=others.more.toSorted((a,b)=>lightness(b)-lightness(a)||(a.order||[]).length-(b.order||[]).length)
     const all=mobileMenu(voiceList(m,item,others.found,lightest,origin))
