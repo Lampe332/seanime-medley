@@ -305,6 +305,59 @@ test('App: das Ende eines Downloads nimmt einer laufenden Suche nicht die Anfrag
  await run("new Provider().findEpisodeServer({...ep,saves:true},'Auto')")
  await assert.rejects(run("publicRequest('https://a.example/x',{})"),/timeout/)
 })
+// Every source with the resolutions of its master playlist.
+const sized=(list,extra='')=>`var sizes=${JSON.stringify(list)},tried=new Set();resolveOne=async(k,m,n,want)=>{const own=sizes[k+(m.dub?want:'sub')];if(k!==57||want!=='auto'){tried.add(k)}if(!own){throw Error('fehlt')}return {...stream(k,m.dub?want:'ja',!m.dub,[],own[0]),sizes:own}};${extra}`
+const shown=answer=>answer.map(entry=>[entry.server,entry.headers.Referer.slice(9,-9),entry.videoSources.map(video=>video.quality).join()])
+test('App: jede Auflösung der Hauptliste steht zur Wahl, alte Apps bekommen nur die höchste',async()=>{
+ const list={'34de':[1080,720,480],'36en':[1080],'57sub':[1080,360]},run=app(true,sized(list))
+ const old=JSON.parse(await run("open('Auto').then(JSON.stringify)"))
+ assert.deepEqual(shown(old),[['German','34','1080p'],['English','36','1080p'],['Japanese','57','1080p']])
+ const all=JSON.parse(await app(true,sized(list))("new Provider().findEpisodeServer({...ep,acceptsPartial:true,complete:true},'Auto').then(JSON.stringify)"))
+ assert.deepEqual(shown(all),[['German','34','1080p,720p,480p'],['English','36','1080p'],['Japanese','57','1080p,360p']])
+ const videos=all[0].videoSources
+ assert.equal(new Set(videos.map(video=>video.url)).size,1)
+ assert.deepEqual(videos[0],old[0].videoSources[0])
+ assert.deepEqual([videos[2].label.split(' · ')[1],videos[2].audioLanguages],['480p',['de']])
+})
+test('App: eine kleinere Auflösung kommt aus einer anderen Quelle derselben Sprache, mit deren Headern',async()=>{
+ const run=app(false,sized({'57sub':[1080],'36sub':[1080,720,480],'123sub':[1080,480,360],'34de':[480]}))
+ const part=JSON.parse(await run("new Provider().findEpisodeServer({...ep,acceptsPartial:true},'Auto').then(JSON.stringify)"))
+ assert.ok(part[0].partial&&part.slice(1).every(entry=>!entry.partial&&entry.server===part[0].server))
+ const all=JSON.parse(await run("new Provider().findEpisodeServer({...ep,acceptsPartial:true,complete:true},'Auto').then(JSON.stringify)"))
+ const japanese=all.filter(entry=>entry.server==='Japanese')
+ assert.equal(japanese.flatMap(entry=>entry.videoSources.map(video=>video.quality)).join(),'1080p,720p,480p,360p')
+ for(const entry of japanese){assert.ok(entry.videoSources.every(video=>video.url.includes('/'+entry.headers.Referer.slice(9,-9)+'ja')))}
+ assert.deepEqual(shown(all.filter(entry=>entry.server==='German')),[['German','34','480p']])
+})
+test('App: ohne die gewünschten Untertitel ergänzt eine Quelle nichts',()=>{
+ const run=app(false),menu=own=>run(`mobileMenu([['Japanese',{...stream(57,'ja',true),sizes:[1080]}]],[{...stream(123,'ja',true),sizes:[1080,480],ownSubtitles:${own}}]).length`)
+ assert.deepEqual([menu(false),menu(true)],[1,2])
+})
+test('App: ein Download beginnt mit der gewünschten Auflösung, sonst der nächstkleineren, sonst der nächstgrößeren',async()=>{
+ const save=(list,quality)=>app(false,sized(list,saves))(`save({prefer:{server:'Japanese'${quality?`,quality:'${quality}'`:''}}})`).then(JSON.parse)
+ const list={'57sub':[1080],'36sub':[1080,720],'123sub':[1080,360]}
+ for(const [quality,first] of [['720p','36'],['480p','123'],['360p','123'],['240p','123'],['1080p','57'],['','57']]){
+  const all=shown(await save(list,quality))
+  assert.deepEqual([quality,all[0][1]],[quality,first])
+  assert.ok(all.length<4&&all.every(([name])=>name==='Japanese'))
+ }
+})
+test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nächsten Quellen, höchstens drei Sekunden',async()=>{
+ const far={'57sub':[1080],'12sub':[1080,480]},run=app(false,sized(far,saves))
+ assert.equal(shown(JSON.parse(await run("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'12')
+ const plain=app(false,sized(far,saves))
+ await plain("save({prefer:{server:'Japanese'}})")
+ assert.equal(plain('tried.has(12)'),false)
+ const hung=app(false,sized({'57sub':[1080]},"var quick=resolveOne;resolveOne=(k,...rest)=>k===12?new Promise(()=>{}):quick(k,...rest);"+clock+saves)),begun=Date.now()
+ assert.equal(shown(JSON.parse(await hung("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'57')
+ assert.ok(Date.now()-begun<5000,String(Date.now()-begun))
+})
+test('App: die Auflösungen kommen aus der Hauptliste, ohne weitere Anfrage',async()=>{
+ const master='#EXTM3U\n'+[[480,1],[1080,3],[720,2],[1080,4]].map(([h,w])=>'#EXT-X-STREAM-INF:BANDWIDTH='+w+'000000,RESOLUTION=1x'+h+'\n'+h+'.m3u8').join('\n')
+ const run=app(false,`var asks=0;fetch=async url=>{asks++;return {ok:true,status:200,url,headers:{},text:async()=>${JSON.stringify(master)}}}`)
+ const item=JSON.parse(await run("inspectSource({url:'https://a.example/m.m3u8',type:'m3u8'},{},12,{dub:false},'ja').then(JSON.stringify)"))
+ assert.deepEqual([item.height,item.sizes,run('asks')],[1080,[1080,720,480],1])
+})
 // 57 has all twelve episodes that are out, 36 never answers.
 const running="var list=n=>Array.from({length:n},(_,i)=>({number:i+1})),out=12;aniCount=async()=>out;episodeList=async k=>{if(k===57){return list(12)}if(k===114){return list(13)}if(k===123){return list(11)}await new Promise(resolve=>setTimeout(resolve,6000));return []};var show=JSON.stringify([1,'Test','',25,2026,false,1,true]),count=()=>new Provider().findEpisodes(show).then(found=>found.length);"
 test('App: die Liste einer laufenden Serie ist fertig, sobald sie alle erschienenen Folgen hat',async()=>{

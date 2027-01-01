@@ -424,7 +424,7 @@ async function checkSegment(base,lines,headers,k){
 function otherLanguage(){return Object.assign(new Error('Medley: Stream is in another language'),{otherLanguage:true})}
 async function inspectSource(src,headers,k,m,want){
  const languages=[],label=adapters[k][0]
- let height=0,bandwidth=0,commentary=false,order=[],parts=null,timing=null
+ let height=0,bandwidth=0,commentary=false,order=[],parts=null,timing=null,sizes=[]
  if(src.type==='mp4'){
   height=Number((/(\d{3,4})p/.exec(src.quality||'')||[])[1]||0)
   await probeMedia(src.url,headers)
@@ -463,14 +463,17 @@ async function inspectSource(src,headers,k,m,want){
    if(want!=='auto'&&!codes.includes(want)&&audio.size){continue}
    const h=Number((/RESOLUTION=\d+x(\d+)/.exec(line)||[])[1]||0)
    const bw=Number((/(?:[:,])BANDWIDTH=(\d+)/.exec(line)||[])[1]||0)
-   if(h>height||!order.length){order=spots.get(group?.[1])||[];best=group?.[1]}
+   // Asked for no language in particular, a smaller picture only counts with the same languages.
+   const voices=want==='auto'?codes.join():''
+   sizes.push({h,voices})
+   if(h>height||!order.length){sizes.voices=voices;order=spots.get(group?.[1])||[];best=group?.[1]}
    if(h>height){height=h;bandwidth=0}
    if(h===height){bandwidth=Math.max(bandwidth,bw)}
   }
   if(k>100||[4,7,24,32,34,36,57].includes(k)){
    const {small,timing:measured}=await checkSegment(src.url,lines,headers,k)||{}
    timing=measured||null
-   if(small){src={...src,url:small.url};height=small.height;bandwidth=0}
+   if(small){src={...src,url:small.url};height=small.height;bandwidth=0;sizes=[]}
   }
   if(ownTimer){parts=hlsParts(lines,base,best,src.url)}
   valid(variants||/#EXTINF:[^\n]*\n\s*[^#\s]/.test(raw))
@@ -481,12 +484,13 @@ async function inspectSource(src,headers,k,m,want){
  if(Object.keys(headers).length){order=order.filter((x,i)=>order.findIndex(y=>y.name===x.name)===i).toSorted((a,b)=>a.name<b.name?-1:Number(a.name>b.name))}
  order=order.map(x=>x.code)
  height||=Number((/(\d{3,4})p/.exec(src.quality||'')||[])[1]||0)
+ sizes=[...new Set([height,...sizes.filter(x=>x.voices===sizes.voices&&x.h<height).map(x=>x.h)])].filter(Boolean).sort((a,b)=>b-a)
  const voice=!m.dub?'ja':k===4&&want==='en'?'en':spoken[k]
  if(want!=='auto'&&!languages.length&&voice!==want){throw otherLanguage()}
  const desc=languages.length?languages.join(' / ').toUpperCase():voice?voice.toUpperCase()+' · as listed by source':'Audio not confirmed'
  // Forced and sign tracks only cover a few lines.
  const ownSubtitles=!m.dub&&(src.subtitles||[]).some(t=>subtitleCode(String(t.language||''))===subtitleWish()&&!/forced|signs/i.test(t.language))
- return {height,bandwidth,languages,order,k,want,parts,timing,sub:!m.dub,commentary,ownSubtitles,headers,tracks:src.subtitles||[],voice:m.dub&&languages.length<2?want:'ja',videoSources:[{url:src.url,type:src.type,quality:label+' · '+(src.quality||'Auto'),label:desc,subtitles:arrangeSubtitles(src.subtitles,m.dub&&languages.length<2?want:'ja')}]}
+ return {height,sizes,bandwidth,languages,order,k,want,parts,timing,sub:!m.dub,commentary,ownSubtitles,headers,tracks:src.subtitles||[],voice:m.dub&&languages.length<2?want:'ja',videoSources:[{url:src.url,type:src.type,quality:label+' · '+(src.quality||'Auto'),label:desc,subtitles:arrangeSubtitles(src.subtitles,m.dub&&languages.length<2?want:'ja')}]}
 }
 // Start times of the spoken lines, from VTT, SRT or ASS.
 function lineStarts(text){
@@ -894,13 +898,39 @@ function sentHeaders({k,headers}){
 // Seanime Mobile lists the languages of all servers under "Audio" and switches the server along with the language.
 // A download only knows that server, so every language is a server of its own. With one name for all of them
 // each download took the first language, whatever was heard.
-function mobileMenu(list){
- return list.map(([name,item])=>{
-  const source=adapters[item.k][0],[video]=item.videoSources,size=item.height?item.height+'p':''
+// From 4.6.4 on the app plays and saves the resolution an entry names. Older ones always take the highest, so they
+// only get that one. With a `pool` every resolution is listed, and its streams add those that are missing below the first.
+function mobileMenu(list,pool){
+ return list.flatMap(([name,item])=>{
   // From 4.6.2 on the app lists these under "Audio", older ones show the servers.
   const audioLanguages=Object.keys(subtitleLabels).filter(code=>subtitleLabels[code]===name)
-  return {server:name,headers:sentHeaders(item),videoSources:[{...video,audioLanguages,quality:size||'Auto',label:size?source+' · '+size:source}]}
+  const rows=(pool?sizesOf(item):[item.height]).map(height=>({x:item,height})),entries=[]
+  const rivals=(pool||[]).filter(x=>sameVoice(x,item,name)&&(readable(x)||!readable(item))).sort((a,b)=>better(a,b,audioLanguages[0])?-1:1)
+  for(const x of rivals){
+   for(const height of sizesOf(x)){if(height<item.height&&!rows.some(row=>alike(row.height,height))){rows.push({x,height})}}
+  }
+  // Headers belong to an entry, so every change of the source starts a new one under the same name.
+  let last
+  for(const {x,height} of rows.sort((a,b)=>b.height-a.height)){
+   const source=adapters[x.k][0],size=height?height+'p':''
+   if(x!==last){entries.push({server:name,headers:sentHeaders(x),videoSources:[]});last=x}
+   entries.at(-1).videoSources.push({...x.videoSources[0],audioLanguages,quality:size||'Auto',label:size?source+' · '+size:source})
+  }
+  return entries
  })
+}
+const sizesOf=x=>x.sizes?.length?x.sizes:[x.height]
+// 1036 and 1040 lines are the same resolution to a viewer.
+const alike=(a,b)=>Math.abs(a-b)<=Math.max(a,b)*0.05
+// Has subtitles in the wished language, as a track or burned in.
+const readable=x=>!x.sub||!!x.ownSubtitles||!!burned[subtitleWish()]?.includes(x.k)
+// Whether another stream brings the language of this entry. Original sound goes by other names for Chinese shows.
+function sameVoice(x,item,name){
+ return !x.commentary&&!!x.sub===!!item.sub&&(x.sub||(x.languages.length>1?x.languages.some(code=>subtitleLabels[code]===name):voiceName(x)===name))
+}
+// How far a stream is from the wished resolution: a smaller one is the next best, it never costs more data.
+function distance(x,wish){
+ return Math.min(...sizesOf(x).map(h=>!h?1e5:alike(h,wish)?0:h<wish?wish-h:1e4+h-wish))
 }
 // Only for Seanime Mobile. AniWorld is asked first for German and often ends at 720p. A stream with a few tracks
 // that is here anyway and has German in Full HD takes over. No other language: a download there always takes
@@ -1141,7 +1171,7 @@ const wishLimit=6000
 function newSearch(episode){
  const own=burned[subtitleWish()]||[],ready=[],answered=new Set()
  let ring=()=>{},seen,start
- const search={until:Date.now()+60_000,over:false,given:null,decided:null,prefer:pickedVoice(episode),wish:null,seen:new Promise(resolve=>{seen=resolve}),started:new Promise(resolve=>{start=resolve})}
+ const search={until:Date.now()+60_000,ready,over:false,given:null,decided:null,prefer:pickedVoice(episode),wish:null,seen:new Promise(resolve=>{seen=resolve}),started:new Promise(resolve=>{start=resolve})}
  search.arrived=(k,want,dub,item)=>{answered.add(k+want+dub);if(item){ready.push({item,want,dub,at:Date.now()});seen()}ring()}
  search.follow=(m,first)=>{search.m=m;search.wish=search.prefer===wishes(m)[0]?null:search.prefer;void first.then(item=>{search.decided=item;ring()},()=>null);ring()}
  // Whether a sharper picture can still come: from the language's own sources or as a stream with a few tracks. Of
@@ -1214,11 +1244,11 @@ function newSearch(episode){
  return search
 }
 function heightName(item){return (item.sub?'sub ':'')+voiceName(item)}
-async function oneEntry(m,item){
+async function oneEntry(m,item,pool=[]){
  // A track with a handful of lines must not pass for the subtitles.
  const marked=item.sub?await bounded(markSigns(item,startsOf(item)),0.8).catch(()=>item):item
  const name=voiceName(marked)==='Japanese'&&marked.sub&&!marked.languages.includes('ja')?await bounded(originalVoice(m),0.4).catch(()=>'Japanese'):voiceName(marked)
- return mobileMenu([[name,marked]])[0]
+ return mobileMenu([[name,marked]],pool)
 }
 // A download of Seanime Mobile plays one language, so nobody looks for the others. That is a fraction of the
 // requests. Null if nobody has the language.
@@ -1248,14 +1278,35 @@ async function savedEntries(episode){
   const sharp=inFullHd(item,ready)
   if(sharp!==item){item=await addSubtitles(sharp,m,n).catch(()=>sharp)}
  }
+ const wish=Number(/\d{3,4}(?=p)/i.exec(episode.prefer?.quality||'')?.[0]||0),code=item.sub?'ja':item.want
+ const closer=(a,b)=>wish&&distance(a,wish)-distance(b,wish)||(better(a,b,code)?-1:1)
+ if(wish&&distance(item,wish)){
+  // Of several tracks a download takes German, else English, whatever was asked for.
+  const heard=x=>x.sub||!severalTracks(x)||code==='de'||code==='en'&&!x.order.includes('de')
+  const all=()=>ready.filter(x=>sameVoice(x,item,name)&&heard(x)),exact=()=>all().some(x=>!distance(x,wish))
+  // The sources in front do not have that resolution, so the ones behind them are asked as well.
+  const base=item.sub&&m.dub?{...m,dub:false,served:new Map()}:m,order=groups(base,code)
+  const next=order.slice(order.findIndex(group=>group.includes(item.k))+1).flat().filter(k=>!spare.includes(k)&&!answered.has(k))
+  const asked=[...(order.find(group=>group.includes(item.k))||[]),...spare,...next],end=Date.now()+spareTime(m,3,7)*1000
+  if(next.length&&!exact()){void compareGroup(next,{...base},n,code,false).catch(()=>null)}
+  while(!exact()&&Date.now()<end&&asked.some(k=>!answered.has(k))){
+   await bounded(new Promise(resolve=>{ring=resolve}),0.3).catch(()=>null)
+  }
+  const [near]=all().sort(closer)
+  if(near&&distance(near,wish)<distance(item,wish)){
+   const filled=await bounded(addSubtitles(near,base,n),spareTime(m,3,9)).catch(()=>near)
+   // A smaller file is no help without the subtitles.
+   if(readable(filled)||!readable(item)){item=filled}
+  }
+ }
  // The app moves on to these if the first one refuses. Only what is here or about to answer counts.
  const others=()=>ready.filter((x,i)=>x.k!==item.k&&!x.commentary&&!!x.sub===!!item.sub&&voiceName(x)===name&&ready.findIndex(y=>y.k===x.k&&voiceName(y)===name)===i)
- const code=item.sub?'ja':item.want,rivals=[...(groups(m,code).find(group=>group.includes(item.k))||[]),...spare],end=Date.now()+1000
+ const rivals=[...(groups(m,code).find(group=>group.includes(item.k))||[]),...spare],end=Date.now()+1000
  while(!others().length&&Date.now()<end&&rivals.some(k=>k!==item.k&&!answered.has(k))){
   await bounded(new Promise(resolve=>{ring=resolve}),0.3).catch(()=>null)
  }
- const spares=others().sort((a,b)=>better(a,b,code)?-1:1).slice(0,2)
- return Promise.all([item,...spares].map(x=>oneEntry(m,x)))
+ const spares=others().sort(closer).slice(0,2)
+ return (await Promise.all([item,...spares].map(x=>oneEntry(m,x)))).flat()
 }
 let saving=0
 // Seconds until an episode has to start.
@@ -1361,7 +1412,8 @@ class Provider{
   const first=search.first().then(async item=>{
    if(!item){return search.all}
    search.given=item
-   return [{...await oneEntry(search.m,item),partial:true}]
+   const [entry,...rest]=await oneEntry(search.m,item,search.ready.map(x=>x.item))
+   return [{...entry,partial:true},...rest]
   }).catch(()=>search.all)
   search.answer=bounded(Promise.race([first,search.all]),25)
   return search.answer
@@ -1384,7 +1436,9 @@ class Provider{
   }
   m.state={skipped:false}
   m.served||=new Map()
-  if(search){m.arrived=search.arrived}
+  // The new app can choose among all resolutions, so every stream that turns up is kept for them.
+  const pool=search?.ready||[],sized=!ownTimer&&(episode.acceptsPartial||episode.saves)
+  m.arrived=search?.arrived||(sized?(k,want,dub,item)=>{if(item){pool.push({item})}}:null)
   // Without a store Medley cannot offer a menu, then only the first choice starts.
   const begun=m.begun=Date.now(),menuWorks=typeof $store!=='undefined',first=pickSource(m,n)
   // The first choice gets a head start, the other languages would slow it down.
@@ -1459,8 +1513,8 @@ class Provider{
     if(tops.length){const known=knownVoices(m);$store.set('klangspur:voices:'+m.id%16,{...known,top:{...known.top,...Object.fromEntries(tops.map(x=>[heightName(x),x.height]))},starts:{...known.starts,...(search.given?{[heightName(search.given)]:search.given.k}:{})}})}
     // A language that only streams with several tracks have comes from the lightest of them.
     const lightest=others.more.toSorted((a,b)=>lightness(b)-lightness(a)||(a.order||[]).length-(b.order||[]).length)
-    const all=mobileMenu(voiceList(m,item,others.found,lightest,origin))
-    if(all.length>1){return all}
+    const all=mobileMenu(voiceList(m,item,others.found,lightest,origin),sized?pool.map(x=>x.item):undefined)
+    if(all.length>1||sized&&all.length){return all}
     item||=others.found.values().next().value||others.more[0]
    }
    const menu=ownTimer?voiceMenu(m,item,others.found,others.more,origin,await bounded(proxy,0.3).catch(()=>''),await bounded(addon,0.3).catch(()=>false)):[]
