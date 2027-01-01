@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 // Seanime writes every console line to its log and sends it on. Medley must not produce any.
 test('Keine Quelle schreibt etwas in die Konsole',async()=>{
  let lines=0

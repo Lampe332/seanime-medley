@@ -13,7 +13,7 @@ Dubs come in 22 languages, subtitles in 54. [Full lists](DETAILS.md)
 You need one address, for computer and phone:
 
 ```
-https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley.json
 ```
 
 **On a computer:** open **Extensions > Add extensions** in Seanime. Paste the address under **Install from URL**, then click **Find** and **Install**.

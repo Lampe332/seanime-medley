@@ -1,7 +1,7 @@
 'use strict'
 // A stalled line must not hold an episode for a minute.
 const {test}=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 async function start(dub,first,others,limit=0.3){
  const kept=new Map(),box=vm.createContext({URL,Date,console,setTimeout,$sleep(){},$store:{get:k=>kept.get(k),set:(k,v)=>kept.set(k,v)},fetch:(async()=>({})).bind(null),$getUserPreference:name=>({audio:dub?'de':'ja',audio2:dub?'en':'de',audio3:dub?'ja':'en',subs:'de'})[name]})
  vm.runInContext(payload.replace('const startLimit=9','const startLimit='+limit),box)

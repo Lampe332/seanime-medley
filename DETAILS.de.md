@@ -97,4 +97,4 @@ Diese stehen unter der MIT-Lizenz:
 - AnimeUnion von Pal, [Seanime-contributions/Seanime-Providers](https://github.com/Seanime-contributions/Seanime-Providers)
 - AnimeUnity, AnimeSaturn von kRYstall9, [kRYstall9/Seanime-streaming-providers](https://github.com/kRYstall9/Seanime-streaming-providers)
 
-Die MIT-Lizenztexte stehen in der klangspur.json. Chinesische Titel stammen aus [bangumi-data](https://github.com/bangumi-data/bangumi-data) (CC BY).
+Die MIT-Lizenztexte stehen in der medley.json. Chinesische Titel stammen aus [bangumi-data](https://github.com/bangumi-data/bangumi-data) (CC BY).

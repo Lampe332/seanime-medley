@@ -1,6 +1,6 @@
 // One file is enough: the provider writes the playlist for the headphones icon itself.
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 function box(fetch=async()=>{throw Error('no network')},store=new Map()){
  const context=vm.createContext({URL,console,$sleep:()=>{},$getUserPreference:()=>undefined,$store:{get:k=>store.get(k),set:(k,v)=>{store.set(k,v)}},fetch:fetch.bind(null)})
  vm.runInContext(payload,context)

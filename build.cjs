@@ -111,12 +111,15 @@ function tilesOf(html: string): string {
 }
 source+=read('src/library.js')+read('src/provider.js')
 new Function(source)
-// The id and the file name stay klangspur: settings and updates hang on them.
+// Keep the installed provider ID stable for preferences and Medley Player.
 const manifest=JSON.parse(read('manifest.json'))
 // Seanime Mobile only shows pictures with an https address, Seanime wants a known ending.
 manifest.icon='https://raw.githubusercontent.com/Lampe332/seanime-medley/main/assets/medley-160.png'
 manifest.payload=source
-fs.writeFileSync(__dirname+'/klangspur.json',JSON.stringify(manifest,null,2)+'\n')
+const bundle=JSON.stringify(manifest,null,2)+'\n'
+fs.writeFileSync(__dirname+'/medley.json',bundle)
+// Existing installations still check the original URL for updates.
+fs.writeFileSync(__dirname+'/klangspur.json',bundle)
 const player=JSON.parse(read('player/manifest.json'))
 // SeaImage checks the URL suffix. The fragment stays outside the encoded PNG.
 player.icon='data:image/png;base64,'+fs.readFileSync(__dirname+'/assets/medley-160.png').toString('base64')+'#medley.png'

@@ -13,7 +13,7 @@ Synchros gibt es in 22 Sprachen, Untertitel in 54. [Ganze Listen](DETAILS.de.md)
 Du brauchst nur eine Adresse, am PC und am Handy dieselbe:
 
 ```
-https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json
+https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley.json
 ```
 
 **Am PC:** Öffne in Seanime **Extensions > Add extensions**. Füge die Adresse unter **Install from URL** ein und klicke auf **Find**, dann auf **Install**.

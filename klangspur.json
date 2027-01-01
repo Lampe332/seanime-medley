@@ -4,7 +4,7 @@
   "type": "onlinestream-provider",
   "language": "javascript",
   "lang": "multi",
-  "version": "0.24.5",
+  "version": "0.24.6",
   "author": "Lampe",
   "description": "Anime series and movies from 45 sources in one entry. Starts in the language you choose and falls back to your next choice.",
   "userConfig": {
@@ -550,7 +550,7 @@
     ]
   },
   "notes": "Switching\t\tThe headphones button at the bottom right of the player changes the language while the picture keeps running. The film button next to it lists every language found for the episode. Your pick stays for the next episodes.\nStart\t\tEvery episode starts in your 1st choice. If no source has it, the 2nd is next, then the 3rd. For Japanese with subtitles, make Japanese your 1st choice. Seanime's Sub and Dub button changes nothing here.\nSpeed\t\tWith the add-on \"Medley Player\" the 1st choice starts right away and the other languages turn up in the menu while you watch.\nAudio\t\tWith a server password, another port than 43211 or the strict security mode, videos with several languages start in Japanese. The add-on \"Medley Player\" helps there.\nSubtitles\t\tYour subtitle language starts on its own. The other languages are in the subtitle menu.\nMovies\t\tMovies, OVAs and specials are included.\nLabels\t\tLanguage labels come from the playlists or from the sources. They can be wrong.",
-  "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/klangspur.json",
+  "manifestURI": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/medley.json",
   "website": "https://github.com/Lampe332/seanime-medley",
   "readme": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/README.md",
   "icon": "https://raw.githubusercontent.com/Lampe332/seanime-medley/main/assets/medley-160.png",

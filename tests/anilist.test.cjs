@@ -1,5 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm')
-const {payload}=require('../klangspur.json')
+const {payload}=require('../medley.json')
 function sandbox(answer){
  const memory=new Map(),seen=[]
  const box=vm.createContext({URL,console,$store:{get:k=>memory.get(k),set:(k,v)=>memory.set(k,v)},
