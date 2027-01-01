@@ -352,6 +352,11 @@ test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nä
  assert.equal(shown(JSON.parse(await hung("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'57')
  assert.ok(Date.now()-begun<5000,String(Date.now()-begun))
 })
+test('App: eine Ersatzquelle mit falscher Tonspur nennt keine passendere Auflösung als die erste',async()=>{
+ const save=tracks=>app(true,`resolveOne=async(k,m,n,want)=>{if(!m.dub||want!=='en'){throw Error('fehlt')}if(k===36){return {...stream(k,'en',false),sizes:[1080]}}if(k===57){return {...stream(k,'multi',false,${JSON.stringify(tracks)}),want,sizes:[1080,360]}}throw Error('fehlt')};`+saves)("save({prefer:{server:'English',quality:'360p'}})").then(JSON.parse).then(shown)
+ assert.deepEqual(await save(['en','de']),[['English','36','1080p'],['English','57','1080p']])
+ assert.deepEqual(await save(['en','ja']),[['English','57','1080p,360p'],['English','36','1080p']])
+})
 test('App: die Auflösungen kommen aus der Hauptliste, ohne weitere Anfrage',async()=>{
  const master='#EXTM3U\n'+[[480,1],[1080,3],[720,2],[1080,4]].map(([h,w])=>'#EXT-X-STREAM-INF:BANDWIDTH='+w+'000000,RESOLUTION=1x'+h+'\n'+h+'.m3u8').join('\n')
  const run=app(false,`var asks=0;fetch=async url=>{asks++;return {ok:true,status:200,url,headers:{},text:async()=>${JSON.stringify(master)}}}`)
