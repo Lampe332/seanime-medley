@@ -352,9 +352,9 @@ test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nä
  assert.equal(shown(JSON.parse(await hung("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'57')
  assert.ok(Date.now()-begun<5000,String(Date.now()-begun))
 })
-test('App: eine Ersatzquelle mit falscher Tonspur nennt keine passendere Auflösung als die erste',async()=>{
+test('App: eine Quelle mit mehreren Tonspuren zählt beim Speichern wie jede andere, die App nimmt die genannte Sprache',async()=>{
  const save=tracks=>app(true,`resolveOne=async(k,m,n,want)=>{if(!m.dub||want!=='en'){throw Error('fehlt')}if(k===36){return {...stream(k,'en',false),sizes:[1080]}}if(k===57){return {...stream(k,'multi',false,${JSON.stringify(tracks)}),want,sizes:[1080,360]}}throw Error('fehlt')};`+saves)("save({prefer:{server:'English',quality:'360p'}})").then(JSON.parse).then(shown)
- assert.deepEqual(await save(['en','de']),[['English','36','1080p'],['English','57','1080p']])
+ assert.deepEqual(await save(['en','de']),[['English','57','1080p,360p'],['English','36','1080p']])
  assert.deepEqual(await save(['en','ja']),[['English','57','1080p,360p'],['English','36','1080p']])
 })
 test('App: die Auflösungen kommen aus der Hauptliste, ohne weitere Anfrage',async()=>{

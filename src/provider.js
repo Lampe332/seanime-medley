@@ -1281,10 +1281,8 @@ async function savedEntries(episode){
  }
  const wish=Number(/\d{3,4}(?=p)/i.exec(episode.prefer?.quality||'')?.[0]||0),code=item.sub?'ja':item.want
  const closer=(a,b)=>wish&&distance(a,wish)-distance(b,wish)||(better(a,b,code)?-1:1)
- // Of several tracks a download takes German, else English, whatever was asked for.
- const heard=x=>x.sub||!severalTracks(x)||code==='de'||code==='en'&&!x.order.includes('de')
  if(wish&&distance(item,wish)){
-  const all=()=>ready.filter(x=>sameVoice(x,item,name)&&heard(x)),exact=()=>all().some(x=>!distance(x,wish))
+  const all=()=>ready.filter(x=>sameVoice(x,item,name)),exact=()=>all().some(x=>!distance(x,wish))
   // The sources in front do not have that resolution, so the ones behind them are asked as well.
   const base=item.sub&&m.dub?{...m,dub:false,served:new Map()}:m,order=groups(base,code)
   const next=order.slice(order.findIndex(group=>group.includes(item.k))+1).flat().filter(k=>!spare.includes(k)&&!answered.has(k))
@@ -1308,10 +1306,10 @@ async function savedEntries(episode){
  }
  const spares=others().sort(closer).slice(0,2)
  const [first,...more]=await Promise.all([item,...spares].map(x=>oneEntry(m,x)))
- // The app picks the nearest resolution among all entries. A stream without the subtitles or with the wrong
- // track may only stand in for the first one, so what it has closer to the wish stays out.
+ // The app picks the nearest resolution among all entries. A stream without the subtitles
+ // may only stand in for the first one, so what it has closer to the wish stays out.
  const least=Math.min(...sizesOf(item).map(h=>gap(h,wish)))
- const kept=(list,x)=>!wish||heard(x)&&(readable(x)||!readable(item))||!heard(item)?list
+ const kept=(list,x)=>!wish||readable(x)||!readable(item)?list
   :list.map(entry=>({...entry,videoSources:entry.videoSources.filter(v=>gap(parseInt(v.quality)||0,wish)>=least)})).filter(entry=>entry.videoSources.length)
  return [...first,...more.flatMap((list,i)=>kept(list,spares[i]))]
 }
