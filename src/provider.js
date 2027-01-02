@@ -1268,8 +1268,10 @@ async function savedEntries(episode){
   if(item&&!sharper&&voiceName(item)==='German'&&item.height&&item.height<1080){sharper=compareGroup(groups(m,'de').at(-1),m,n,'de',false).catch(()=>null)}
   ring()
  }
- // A language with a single source in front would have nothing to fall back on.
- const [lead,...rest]=groups(m),spare=m.dub&&lead.length<2?rest.flat().slice(0,2):[]
+ // A language with a single source in front would have nothing to fall back on. That source often has Full HD only,
+ // so a smaller wish asks the others at once: on a slow connection they would come too late after it.
+ const wish=Number(/\d{3,4}(?=p)/i.exec(episode.prefer?.quality||'')?.[0]||0)
+ const [lead,...rest]=groups(m),spare=m.dub&&lead.length<2?rest.flat().filter(k=>!patience[k]).slice(0,wish&&wish<1000?9:2):[]
  if(spare.length){void compareGroup(spare,{...m},n,wishes(m)[0],false).catch(()=>null)}
  let item=await pickSource(m,n)
  if(!item){return null}
@@ -1279,21 +1281,22 @@ async function savedEntries(episode){
   const sharp=inFullHd(item,ready)
   if(sharp!==item){item=await addSubtitles(sharp,m,n).catch(()=>sharp)}
  }
- const wish=Number(/\d{3,4}(?=p)/i.exec(episode.prefer?.quality||'')?.[0]||0),code=item.sub?'ja':item.want
+ const code=item.sub?'ja':item.want
  const closer=(a,b)=>wish&&distance(a,wish)-distance(b,wish)||(better(a,b,code)?-1:1)
  if(wish&&distance(item,wish)){
   const all=()=>ready.filter(x=>sameVoice(x,item,name)),exact=()=>all().some(x=>!distance(x,wish))
   // The sources in front do not have that resolution, so the ones behind them are asked as well.
   const base=item.sub&&m.dub?{...m,dub:false,served:new Map()}:m,order=groups(base,code)
   const next=order.slice(order.findIndex(group=>group.includes(item.k))+1).flat().filter(k=>!spare.includes(k)&&!answered.has(k))
-  const asked=[...(order.find(group=>group.includes(item.k))||[]),...spare,...next],end=Date.now()+spareTime(m,3,7)*1000
+  // On a slow connection the small version answers late. The big one instead would cost several times the data.
+  const asked=[...(order.find(group=>group.includes(item.k))||[]),...spare,...next],end=Date.now()+spareTime(m,12,15)*1000
   if(next.length&&!exact()){void compareGroup(next,{...base},n,code,false).catch(()=>null)}
   while(!exact()&&Date.now()<end&&asked.some(k=>!answered.has(k))){
    await bounded(new Promise(resolve=>{ring=resolve}),0.3).catch(()=>null)
   }
   const [near]=all().sort(closer)
   if(near&&distance(near,wish)<distance(item,wish)){
-   const filled=await bounded(addSubtitles(near,base,n),spareTime(m,3,9)).catch(()=>near)
+   const filled=await bounded(addSubtitles(near,base,n),spareTime(m,3,17)).catch(()=>near)
    // A smaller file is no help without the subtitles.
    if(readable(filled)||!readable(item)){item=filled}
   }
@@ -1392,7 +1395,7 @@ class Provider{
   const turn=mobile.turn
   saving++
   try{
-   const list=await bounded(savedEntries(episode),10).catch(()=>null)
+   const list=await bounded(savedEntries(episode),19).catch(()=>null)
    // Without the language the answer stays what it was before.
    if(!list){return await this.openEpisode(episode,server)}
    return list

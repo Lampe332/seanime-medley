@@ -2,6 +2,16 @@
 // numbers, so titles need no guessing. Streams come from the site's own media address.
 const site='https://anikage.cc/',store='https://og.bakayaro.live/',headers={Referer:site}
 
+// The site allows about fifteen requests a minute. The size in the download window, every other choice there and the
+// download itself ask for the same episode, so its answer is kept for some minutes.
+async function sourcesOf(path){
+ const store=typeof $store==='undefined'?null:$store,key='klangspur:anikage:'+[...path].reduce((sum,sign)=>(sum*31+sign.charCodeAt(0))%64,7)
+ const kept=store?.get(key)
+ if(kept&&kept.path===path&&kept.until>Date.now()){return JSON.parse(kept.data)}
+ const data=await api(path)
+ if(data?.sources?.length){store?.set(key,{path,until:Date.now()+300_000,data:JSON.stringify(data)})}
+ return data
+}
 async function api(path){
  const res=await fetch(site+'api/media/anime/'+path,{timeout:10,headers:{...headers,'User-Agent':browserAgent}})
  if(!res.ok){throw new Error('Anikage HTTP '+res.status)}
@@ -44,7 +54,7 @@ class Provider{
   // "rai" has the many audio tracks, "kite" one track and fewer subtitles.
   for(const name of ['rai','kite']){
    // Asking the second server while the site is throttling only prolongs it.
-   const data=await api(episode.id+name).catch(error=>{if(/HTTP 429/.test(error.message)){throw error}return null})
+   const data=await sourcesOf(episode.id+name).catch(error=>{if(/HTTP 429/.test(error.message)){throw error}return null})
    for(const source of (data?.sources||[]).filter(entry=>entry.isM3U8&&entry.url).slice(0,2)){
     const url=store+'m3u8/'+source.url
     const text=await fetch(url,{timeout:10,headers}).then(res=>res.ok?res.text():'').catch(()=>'')

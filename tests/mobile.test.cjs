@@ -342,7 +342,7 @@ test('App: ein Download beginnt mit der gewünschten Auflösung, sonst der näch
   assert.ok(all.length<4&&all.every(([name])=>name==='Japanese'))
  }
 })
-test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nächsten Quellen, höchstens drei Sekunden',async()=>{
+test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nächsten Quellen, höchstens zwölf Sekunden',async()=>{
  const far={'57sub':[1080],'12sub':[1080,480]},run=app(false,sized(far,saves))
  assert.equal(shown(JSON.parse(await run("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'12')
  const plain=app(false,sized(far,saves))
@@ -350,7 +350,7 @@ test('App: hat die erste Gruppe die Auflösung nicht, fragt ein Download die nä
  assert.equal(plain('tried.has(12)'),false)
  const hung=app(false,sized({'57sub':[1080]},"var quick=resolveOne;resolveOne=(k,...rest)=>k===12?new Promise(()=>{}):quick(k,...rest);"+clock+saves)),begun=Date.now()
  assert.equal(shown(JSON.parse(await hung("save({prefer:{server:'Japanese',quality:'480p'}})")))[0][1],'57')
- assert.ok(Date.now()-begun<5000,String(Date.now()-begun))
+ assert.ok(Date.now()-begun<14000,String(Date.now()-begun))
 })
 test('App: eine Quelle mit mehreren Tonspuren zählt beim Speichern wie jede andere, die App nimmt die genannte Sprache',async()=>{
  const save=tracks=>app(true,`resolveOne=async(k,m,n,want)=>{if(!m.dub||want!=='en'){throw Error('fehlt')}if(k===36){return {...stream(k,'en',false),sizes:[1080]}}if(k===57){return {...stream(k,'multi',false,${JSON.stringify(tracks)}),want,sizes:[1080,360]}}throw Error('fehlt')};`+saves)("save({prefer:{server:'English',quality:'360p'}})").then(JSON.parse).then(shown)
